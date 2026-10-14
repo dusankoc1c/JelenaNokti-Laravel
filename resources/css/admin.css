@@ -1,0 +1,107 @@
+/* ===== Reset & osnovne postavke ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background-color: #f4f5f7;
+    color: #1f2430;
+    min-height: 100vh;
+}
+
+/* ===== Login stranica - centriranje ===== */
+.login-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.login-box {
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    padding: 40px 36px;
+    width: 100%;
+    max-width: 380px;
+}
+
+.login-box__title {
+    font-size: 22px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 6px;
+    color: #1f2430;
+}
+
+.login-box__subtitle {
+    font-size: 14px;
+    text-align: center;
+    color: #8a8f9c;
+    margin-bottom: 28px;
+}
+
+/* ===== Forma ===== */
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #4a4f5c;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #d9dce2;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border-color 0.15s ease;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #4f6bf6;
+    box-shadow: 0 0 0 3px rgba(79, 107, 246, 0.12);
+}
+
+.form-group input.has-error {
+    border-color: #e05260;
+}
+
+.error-message {
+    color: #e05260;
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+/* ===== Dugme ===== */
+.btn-submit {
+    width: 100%;
+    padding: 12px;
+    background-color: #4f6bf6;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: background-color 0.15s ease;
+}
+
+.btn-submit:hover {
+    background-color: #3d57e0;
+}
+
+.btn-submit:active {
+    transform: translateY(1px);
+}

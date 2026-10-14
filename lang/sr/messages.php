@@ -1,1 +1,66 @@
 <?php
+
+return [
+    // kategorije
+    'category_created' => 'Kategorija je uspešno dodata.',
+    'category_updated' => 'Kategorija je izmenjena.',
+    'category_activated' => 'Kategorija je aktivirana.',
+    'category_deactivated' => 'Kategorija je deaktivirana.',
+    'category_deleted' => 'Kategorija je obrisana.',
+    'category_has_children' => 'Kategorija ima podkategorije. Deaktiviraj je ili prvo obriši podkategorije.',
+    'category_has_services' => 'Kategorija ima usluge. Deaktiviraj je ili prvo premesti usluge.',
+    'category_name_required' => 'Naziv kategorije je obavezan.',
+    'category_name_max' => 'Naziv kategorije može imati najviše 100 karaktera.',
+    'category_invalid_parent' => 'Izabrana nadkategorija nije dozvoljena.',
+    'category_sort_order_invalid' => 'Redosled mora biti ceo broj, 0 ili veći.',
+
+    // usluge
+    'service_created' => 'Usluga je uspešno dodata.',
+    'service_updated' => 'Usluga je izmenjena.',
+    'service_activated' => 'Usluga je aktivirana.',
+    'service_deactivated' => 'Usluga je deaktivirana.',
+    'service_deleted' => 'Usluga je obrisana.',
+    'service_name_required' => 'Naziv usluge je obavezan.',
+    'service_name_max' => 'Naziv usluge može imati najviše 150 karaktera.',
+    'service_category_required' => 'Izaberi kategoriju.',
+    'service_price_required' => 'Unesi cenu ili štikliraj „Cena na upit".',
+    'service_price_invalid' => 'Cena mora biti broj, 0 ili veći.',
+    'service_duration_required' => 'Trajanje je obavezno.',
+    'service_duration_invalid' => 'Trajanje mora biti ceo broj između 5 i 600 minuta.',
+    'service_image_invalid' => 'Slika mora biti JPG, PNG ili WEBP, najviše 2 MB.',
+    'service_group_name_required' => 'Svaka grupa opcija mora imati naziv.',
+    'service_group_options_required' => 'Svaka grupa mora imati bar jednu opciju.',
+    'service_option_name_required' => 'Svaka opcija mora imati naziv.',
+    'service_option_number_invalid' => 'Doplata i dodatne minute moraju biti brojevi.',
+
+    // korpa
+    'cart_added' => 'Dodali ste :name u korpu.',
+    'cart_removed' => 'Usluga je uklonjena iz korpe.',
+    'cart_option_required' => 'Izaberite opciju: :group.',
+    'cart_option_invalid' => 'Izabrana opcija nije dostupna za ovu uslugu.',
+    'cart_service_unavailable' => 'Ova usluga trenutno nije dostupna.',
+    'cart_generic_error' => 'Nešto nije u redu. Pokušajte ponovo.',
+
+    // kalendar
+    'calendar_invalid_date' => 'Datum nije ispravan.',
+    'calendar_past_date' => 'Ne možeš da menjaš dane koji su prošli.',
+    'calendar_invalid_time' => 'Vreme nije ispravno.',
+    'calendar_generic_error' => 'Izmena nije sačuvana. Pokušaj ponovo.',
+
+
+
+    // rezervacije
+    'reservation_created' => 'Rezervacija je upisana.',
+    'reservation_cancelled' => 'Termin je otkazan.',
+    'reservation_slot_taken' => 'Termin :time je već zauzet.',
+    'reservation_slot_blocked' => 'Termin :time je zatvoren. Prvo ga otvori.',
+    'reservation_day_closed' => 'Ovaj dan je zatvoren. Prvo ga otvori.',
+    'reservation_out_of_hours' => 'Rezervacija prelazi radno vreme.',
+    'reservation_not_active' => 'Ova rezervacija je već otkazana ili odbijena.',
+    'reservation_name_required' => 'Ime je obavezno.',
+    'reservation_email_invalid' => 'Email nije ispravan.',
+    'reservation_price_invalid' => 'Cena mora biti broj, 0 ili veći.',
+    'reservation_invalid_duration' => 'Trajanje nije ispravno.',
+    'calendar_slot_has_reservation' => 'Termin :time ima rezervaciju (:name). Prvo je otkaži.',
+    'calendar_day_has_reservations' => 'Ovaj dan ima rezervacija: :count. Prvo ih otkaži.',
+];

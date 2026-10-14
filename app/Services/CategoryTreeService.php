@@ -6,7 +6,6 @@ use App\Models\Category;
 
 class CategoryTreeService
 {
-    // Vraca ravnu listu redom (roditelj, pa njegova deca) sa dubinom
     public function buildFlatList(): array
     {
         $allCategories = Category::orderBy('sort_order')->orderBy('name')->get();
