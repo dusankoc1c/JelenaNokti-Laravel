@@ -3,27 +3,35 @@
 namespace App\Http\Controllers;
 
 use App\Models\Service;
+use App\Services\AvailabilityService;
 use App\Services\CartService;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
-    public function __construct(private CartService $cartService){}
+    public function __construct(
+        private CartService $cartService,
+        private AvailabilityService $availabilityService
+    ) {}
 
     public function index()
     {
         $lines = $this->cartService->getLines();
+
         return view('cart.show', [
             'lines' => $lines,
-            'summary' => $this->cartService->getSummary($lines)
+            'summary' => $this->cartService->getSummary($lines),
+            'bookableRange' => $this->availabilityService->getBookableDateRange(),
         ]);
     }
 
-    public function store(Request $request){
+    // Dodavanje usluge (poziva se iz JavaScript-a, vraca JSON)
+    public function store(Request $request)
+    {
         $data = $request->validate([
-            'service_id' => 'required|integer',
-            'options'=> 'nullable|array',
-            'options.*'=> 'integer',
+            'service_id' => ['required', 'integer'],
+            'options' => ['nullable', 'array'],
+            'options.*' => ['integer'],
         ]);
 
         $service = Service::where('is_active', true)
@@ -39,7 +47,7 @@ class CartController extends Controller
 
         $optionIds = [];
 
-        if(isset($data['options'])) {
+        if (isset($data['options'])) {
             $optionIds = $data['options'];
         }
 
@@ -48,18 +56,19 @@ class CartController extends Controller
         return response()->json([
             'message' => __('messages.cart_added', ['name' => $service->name]),
             'name' => $service->name,
-            'count' => $this->cartService->count()
+            'count' => $this->cartService->count(),
         ]);
     }
 
     public function state()
     {
         return response()->json([
-            'count' => $this->cartService->count()
+            'count' => $this->cartService->count(),
         ]);
     }
 
-    public function destroy(int $serviceId){
+    public function destroy(int $serviceId)
+    {
         $this->cartService->remove($serviceId);
 
         return redirect()->route('cart.index')->with('success', __('messages.cart_removed'));

@@ -63,4 +63,22 @@ return [
     'reservation_invalid_duration' => 'Trajanje nije ispravno.',
     'calendar_slot_has_reservation' => 'Termin :time ima rezervaciju (:name). Prvo je otkaži.',
     'calendar_day_has_reservations' => 'Ovaj dan ima rezervacija: :count. Prvo ih otkaži.',
+
+
+    // slanje zahteva
+    'booking_slot_unavailable' => 'Izabrani termin više nije slobodan. Izaberite drugi.',
+    'booking_name_required' => 'Upišite ime i prezime.',
+    'booking_name_invalid' => 'Ime nije ispravno.',
+    'booking_phone_required' => 'Upišite broj telefona.',
+    'booking_phone_invalid' => 'Broj telefona nije ispravan.',
+    'booking_email_required' => 'Upišite email adresu.',
+    'booking_email_invalid' => 'Email adresa nije ispravna.',
+    'booking_note_invalid' => 'Napomena je predugačka ili sadrži link.',
+    'booking_consent_required' => 'Potrebna je saglasnost za obradu podataka.',
+    'booking_date_invalid' => 'Izaberite datum i vreme termina.',
+    'booking_turnstile_failed' => 'Provera nije uspela. Osvežite stranicu i pokušajte ponovo.',
+    'booking_too_many_active' => 'Već imate više aktivnih zahteva. Sačekajte potvrdu ili nas pozovite.',
+    'booking_too_many_requests' => 'Previše pokušaja. Pokušajte ponovo za nekoliko minuta.',
+    'booking_session_expired' => 'Stranica je istekla. Osvežite je i pokušajte ponovo.',
+    'booking_generic_error' => 'Zahtev nije poslat. Pokušajte ponovo.',
 ];

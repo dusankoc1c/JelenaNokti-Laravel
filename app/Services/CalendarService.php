@@ -14,6 +14,8 @@ class CalendarService
 {
     private const WEEKDAY_NAMES = ['Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub', 'Ned'];
     private const MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'];
+    public function __construct(private ReservationExpiryService $expiryService)
+    {}
 
     // Svi pocetci termina u toku dana: 09:00, 09:30, ... 21:30
     public function getSlotTimes(): array
@@ -63,7 +65,11 @@ class CalendarService
     // Podaci za 7 dana: zatvoren dan, zatvoreni termini i rezervacije
     public function getWeek(Carbon $weekStart): array
     {
+        // Admin kalendar ne sme da prikazuje zahteve kojima je isteklo vreme
+        $this->expiryService->releaseExpired();
+
         $fromDate = $weekStart->toDateString();
+
         $toDate = $weekStart->copy()->addDays(6)->toDateString();
 
         $closedDates = [];

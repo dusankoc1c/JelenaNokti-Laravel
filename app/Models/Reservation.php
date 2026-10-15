@@ -11,6 +11,7 @@ class Reservation extends Model
     public const STATUS_REJECTED = 'rejected';
     public const STATUS_CANCELLED = 'cancelled';
 
+    public const STATUS_EXPIRED = 'expired';
     public const ACTIVE_STATUSES = ['pending', 'confirmed'];
 
     protected $fillable = [

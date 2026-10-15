@@ -5,6 +5,8 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ReservationController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AvailabilityController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
@@ -52,3 +54,11 @@ Route::post('/admin/calendar/day', [CalendarController::class, 'updateDay'])->na
 //admin rezervacije sin
 Route::post('/admin/reservations', [ReservationController::class, 'store'])->name('admin.reservations.store');
 Route::post('/admin/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('admin.reservations.cancel');
+
+// korpa klijent
+Route::get('/korpa/termini', [AvailabilityController::class, 'month'])->middleware('throttle:60,1')->name('cart.slots');
+
+
+// client - slanje zahteva
+Route::post('/zakazivanje', [BookingController::class, 'store'])->middleware('throttle:6,10')->name('booking.store');
+Route::get('/zahtev-primljen', [BookingController::class, 'done'])->name('booking.done');

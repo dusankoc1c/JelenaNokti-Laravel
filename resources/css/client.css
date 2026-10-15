@@ -1760,3 +1760,396 @@ img {
         animation: none;
     }
 }
+
+
+/* =========================================================
+   Izbor termina na stranici korpe
+   ========================================================= */
+
+/* Lista usluga i izbor termina u istoj koloni */
+.cart-main {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    min-width: 0;
+}
+
+.booking {
+    padding: 26px 22px 28px;
+    background-color: var(--white);
+    box-shadow: 0 14px 30px -22px rgba(31, 53, 36, 0.45);
+}
+
+.booking__title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.5rem;
+    color: var(--green-deep);
+}
+
+.booking__hint {
+    margin-top: 4px;
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+}
+
+/* ----- Naslov meseca sa strelicama ----- */
+.booking__month {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 22px 0 12px;
+}
+
+.booking__month-label {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.25rem;
+}
+
+.booking__nav {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--green-deep);
+    background-color: var(--paper);
+    color: var(--green-deep);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease, transform 150ms ease;
+}
+
+.booking__nav:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.booking__nav:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+/* ----- Mreza dana ----- */
+.booking__weekdays,
+.booking__grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.booking__weekdays span {
+    padding: 4px 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    text-align: center;
+}
+
+.booking__day {
+    height: 46px;
+    border: 1px solid var(--sage);
+    background-color: var(--paper);
+    color: var(--green-deep);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.booking__day:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+/* Dan bez slobodnih termina */
+.booking__day:disabled {
+    border-color: transparent;
+    background-color: transparent;
+    color: #a9b5a0;
+    cursor: not-allowed;
+}
+
+/* Danasnji dan ima crtu ispod broja */
+.booking__day.is-today {
+    box-shadow: inset 0 -3px 0 var(--green);
+}
+
+.booking__day.is-selected {
+    border-color: var(--green-deep);
+    background-color: var(--green-deep);
+    color: var(--white);
+}
+
+.booking__status {
+    min-height: 1.6em;
+    margin-top: 12px;
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+}
+
+/* ----- Vremena izabranog dana ----- */
+.booking__times {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--sage-soft);
+}
+
+.booking__times-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.125rem;
+    color: var(--green-deep);
+}
+
+.booking__group-title {
+    margin: 16px 0 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+}
+
+.booking__time-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Kosa plocica kao na ostatku sajta. Fokus ide kroz unutrasnju liniju, jer clip-path odseca spoljni okvir. */
+.booking__time {
+    min-width: 84px;
+    min-height: 44px;
+    padding: 0 24px;
+    border: 0;
+    background-color: var(--sage-soft);
+    color: var(--green-deep);
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.booking__time:active {
+    transform: scale(0.96);
+}
+
+.booking__time.is-selected {
+    background-color: var(--green-deep);
+    color: var(--white);
+}
+
+.booking__time:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 3px var(--green);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .booking__day:not(:disabled):not(.is-selected):hover,
+    .booking__time:not(.is-selected):hover {
+        background-color: var(--sage-soft);
+    }
+
+    .booking__nav:hover:not(:disabled) {
+        background-color: var(--green-deep);
+        color: var(--white);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .booking__nav,
+    .booking__day,
+    .booking__time {
+        transition: none;
+    }
+}
+
+/* =========================================================
+   Forma sa podacima i stranica "Zahtev je primljen"
+   ========================================================= */
+
+.booking-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 18px;
+}
+
+.booking-form__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+@media (max-width: 640px) {
+    .booking-form__row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.field input[type="text"],
+.field input[type="tel"],
+.field input[type="email"],
+.field textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--sage);
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 1rem;
+}
+
+.field textarea {
+    min-height: 96px;
+    resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus {
+    outline: none;
+    border-color: var(--green-deep);
+    box-shadow: 0 0 0 3px rgba(87, 128, 87, 0.25);
+}
+
+.field input[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
+    border-color: #b8493d;
+}
+
+.field__error {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    color: #a2453a;
+}
+
+.field__error:empty {
+    display: none;
+}
+
+/* Saglasnost: velika povrsina za dodir */
+.field--consent label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.field--consent input {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    accent-color: var(--green-deep);
+}
+
+/* Zamka za botove: van ekrana, ali i dalje u stranici */
+.hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.booking-form__error {
+    padding: 12px 14px;
+    border-left: 4px solid #b8493d;
+    background-color: #fbeeec;
+    color: #8a3128;
+    font-size: 0.9375rem;
+}
+
+.booking-form__error:empty {
+    display: none;
+}
+
+.cart-summary__note {
+    margin-top: 12px;
+    font-size: 0.875rem;
+    color: var(--sage-soft);
+    text-align: center;
+}
+
+/* ----- Zahtev je primljen ----- */
+.booking-done {
+    max-width: 640px;
+    margin-inline: auto;
+    text-align: center;
+}
+
+.booking-done__icon {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 20px;
+    background: linear-gradient(135deg, var(--green-deep), var(--green));
+    color: var(--white);
+    clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+
+.booking-done__lead {
+    max-width: 46ch;
+    margin: 14px auto 28px;
+    font-size: 1.0625rem;
+    color: var(--ink-soft);
+}
+
+.booking-done__card {
+    margin-bottom: 20px;
+    text-align: left;
+    animation: rise 600ms var(--ease-out) both;
+}
+
+@media (min-width: 900px) {
+    .booking-done__card {
+        position: relative;
+        top: auto;
+    }
+}
+
+.booking-done__subtitle {
+    margin: 22px 0 10px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.125rem;
+}
+
+.booking-done__items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    list-style: none;
+}
+
+.booking-done__items li {
+    display: flex;
+    flex-direction: column;
+}
+
+.booking-done__options {
+    font-size: 0.9375rem;
+    color: var(--sage-soft);
+}
+
+.booking-done__hold {
+    margin-bottom: 24px;
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .booking-done__card {
+        animation: none;
+    }
+}

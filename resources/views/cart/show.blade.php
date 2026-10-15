@@ -30,44 +30,157 @@
             @else
                 <div class="cart-layout">
 
-                    {{-- Izabrane usluge --}}
-                    <ul class="cart-list">
-                        @foreach ($lines as $line)
-                            <li class="cart-item" style="--item-delay: {{ $loop->index * 70 }}ms">
-                                <div class="cart-item__image">
-                                    @if ($line['service']->image_url != null)
-                                        <img src="{{ $line['service']->image_url }}" alt="{{ $line['service']->name }}"
-                                             loading="lazy" decoding="async">
-                                    @else
-                                        <div class="placeholder"></div>
-                                    @endif
+                    <div class="cart-main">
+
+                        {{-- Izabrane usluge --}}
+                        <ul class="cart-list">
+                            @foreach ($lines as $line)
+                                <li class="cart-item" style="--item-delay: {{ $loop->index * 70 }}ms">
+                                    <div class="cart-item__image">
+                                        @if ($line['service']->image_url != null)
+                                            <img src="{{ $line['service']->image_url }}" alt="{{ $line['service']->name }}"
+                                                 loading="lazy" decoding="async">
+                                        @else
+                                            <div class="placeholder"></div>
+                                        @endif
+                                    </div>
+
+                                    <div class="cart-item__info">
+                                        <h2 class="cart-item__name">{{ $line['service']->name }}</h2>
+
+                                        @if ($line['options_text'] != '')
+                                            <p class="cart-item__options">{{ $line['options_text'] }}</p>
+                                        @endif
+
+                                        <p class="cart-item__duration">{{ $line['duration_label'] }}</p>
+                                    </div>
+
+                                    <div class="cart-item__side">
+                                        <span class="cart-item__price">{{ $line['price_label'] }}</span>
+
+                                        <form method="POST" action="{{ route('cart.destroy', $line['service']->id) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="cart-item__remove"
+                                                    aria-label="Ukloni {{ $line['service']->name }} iz korpe">
+                                                Ukloni
+                                            </button>
+                                        </form>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+
+                        {{-- Izbor termina --}}
+                        <section class="booking" id="booking"
+                                 data-slots-url="{{ route('cart.slots') }}"
+                                 data-from="{{ $bookableRange['from'] }}"
+                                 data-to="{{ $bookableRange['to'] }}"
+                                 data-error="{{ __('messages.booking_load_error') }}">
+
+                            <h2 class="booking__title">Izaberite termin</h2>
+                            <p class="booking__hint">
+                                Vaše usluge traju {{ $summary['duration_label'] }}. Prikazani su samo termini u kojima stane cela usluga.
+                            </p>
+
+                            <div class="booking__month">
+                                <button type="button" class="booking__nav" id="booking-prev" aria-label="Prethodni mesec">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M15 5l-7 7 7 7"/>
+                                    </svg>
+                                </button>
+
+                                <h3 class="booking__month-label" id="booking-month-label" aria-live="polite"></h3>
+
+                                <button type="button" class="booking__nav" id="booking-next" aria-label="Sledeći mesec">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M9 5l7 7-7 7"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div class="booking__weekdays" aria-hidden="true">
+                                <span>Pon</span><span>Uto</span><span>Sre</span><span>Čet</span>
+                                <span>Pet</span><span>Sub</span><span>Ned</span>
+                            </div>
+
+                            <div class="booking__grid" id="booking-grid"></div>
+
+                            <p class="booking__status" id="booking-status" role="status"></p>
+
+                            <div class="booking__times" id="booking-times" hidden>
+                                <h3 class="booking__times-title" id="booking-times-title"></h3>
+                                <div id="booking-times-groups"></div>
+                            </div>
+                        </section>
+
+                        {{-- Podaci klijenta --}}
+                        <section class="booking" id="booking-form-box">
+                            <h2 class="booking__title">Vaši podaci</h2>
+                            <p class="booking__hint">
+                                Salon potvrđuje termin, a obaveštenje stiže na email koji upišete.
+                            </p>
+
+                            <form id="booking-form" class="booking-form" novalidate
+                                  data-store-url="{{ route('booking.store') }}"
+                                  data-too-many="{{ __('messages.booking_too_many_requests') }}"
+                                  data-expired="{{ __('messages.booking_session_expired') }}"
+                                  data-generic="{{ __('messages.booking_generic_error') }}">
+
+                                <div class="field">
+                                    <label for="booking-name">Ime i prezime</label>
+                                    <input type="text" id="booking-name" name="name" autocomplete="name"
+                                           maxlength="100" aria-required="true">
+                                    <p class="field__error" data-error-for="name"></p>
                                 </div>
 
-                                <div class="cart-item__info">
-                                    <h2 class="cart-item__name">{{ $line['service']->name }}</h2>
+                                <div class="booking-form__row">
+                                    <div class="field">
+                                        <label for="booking-phone">Telefon</label>
+                                        <input type="tel" id="booking-phone" name="phone" autocomplete="tel"
+                                               inputmode="tel" maxlength="40" aria-required="true">
+                                        <p class="field__error" data-error-for="phone"></p>
+                                    </div>
 
-                                    @if ($line['options_text'] != '')
-                                        <p class="cart-item__options">{{ $line['options_text'] }}</p>
-                                    @endif
-
-                                    <p class="cart-item__duration">{{ $line['duration_label'] }}</p>
+                                    <div class="field">
+                                        <label for="booking-email">Email</label>
+                                        <input type="email" id="booking-email" name="email" autocomplete="email"
+                                               inputmode="email" maxlength="150" aria-required="true">
+                                        <p class="field__error" data-error-for="email"></p>
+                                    </div>
                                 </div>
 
-                                <div class="cart-item__side">
-                                    <span class="cart-item__price">{{ $line['price_label'] }}</span>
-
-                                    <form method="POST" action="{{ route('cart.destroy', $line['service']->id) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="cart-item__remove"
-                                                aria-label="Ukloni {{ $line['service']->name }} iz korpe">
-                                            Ukloni
-                                        </button>
-                                    </form>
+                                <div class="field">
+                                    <label for="booking-note">Napomena (nije obavezna)</label>
+                                    <textarea id="booking-note" name="note" rows="3" maxlength="500"></textarea>
+                                    <p class="field__error" data-error-for="note"></p>
                                 </div>
-                            </li>
-                        @endforeach
-                    </ul>
+
+                                <div class="field field--consent">
+                                    <label for="booking-consent">
+                                        <input type="checkbox" id="booking-consent" name="consent" value="1">
+                                        <span>Slažem se da salon koristi moje podatke samo radi zakazivanja i potvrde termina.</span>
+                                    </label>
+                                    <p class="field__error" data-error-for="consent"></p>
+                                </div>
+
+                                {{-- Zamka za botove: ljudi ovo polje ne vide, a botovi ga popune --}}
+                                <div class="hp" aria-hidden="true">
+                                    <label>Ne popunjavajte ovo polje
+                                        <input type="text" name="website" tabindex="-1" autocomplete="off">
+                                    </label>
+                                </div>
+
+                                @if (config('services.turnstile.site_key'))
+                                    <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}"></div>
+                                @endif
+
+                                <p class="booking-form__error" id="booking-form-error" role="alert"></p>
+                            </form>
+                        </section>
+                    </div>
 
                     {{-- Pregled --}}
                     <aside class="cart-summary">
@@ -82,13 +195,21 @@
                                 <dt>Ukupno trajanje</dt>
                                 <dd>{{ $summary['duration_label'] }}</dd>
                             </div>
+                            <div>
+                                <dt>Termin</dt>
+                                <dd id="summary-slot">Nije izabran</dd>
+                            </div>
                             <div class="cart-summary__total">
                                 <dt>Ukupna cena</dt>
                                 <dd>{{ $summary['price_label'] }}</dd>
                             </div>
                         </dl>
 
-                        <button type="button" class="btn btn--light" disabled>Izaberi termin</button>
+                        {{-- Dugme je van forme, a atribut form ga ipak vezuje za nju --}}
+                        <button type="submit" form="booking-form" class="btn btn--light" id="booking-submit" disabled>
+                            Pošalji zahtev
+                        </button>
+                        <p class="cart-summary__note" id="booking-submit-hint">Izaberite termin da biste poslali zahtev.</p>
 
                         <a href="{{ route('landing') }}#usluge" class="cart-summary__more">Dodaj još usluga</a>
                     </aside>
@@ -98,4 +219,11 @@
     </main>
 
     @include('partials.site-footer')
+
+    @if (config('services.turnstile.site_key'))
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    @endif
+
+    {{-- ?v= osvezava kes browsera kad se fajl promeni --}}
+    <script src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
 @endsection
