@@ -60,7 +60,8 @@
             <span class="cal-legend__item"><span class="cal-legend__box"></span>Slobodno</span>
             <span class="cal-legend__item"><span class="cal-legend__box cal-legend__box--blocked"></span>Zatvoren termin</span>
             <span class="cal-legend__item"><span class="cal-legend__box cal-legend__box--closed"></span>Zatvoren dan</span>
-            <span class="cal-legend__item"><span class="cal-legend__box cal-legend__box--reserved"></span>Rezervacija</span>
+            <span class="cal-legend__item"><span class="cal-legend__box cal-legend__box--pending"></span>Čeka potvrdu</span>
+            <span class="cal-legend__item"><span class="cal-legend__box cal-legend__box--reserved"></span>Potvrđeno</span>
         </div>
     </div>
 
@@ -70,12 +71,18 @@
          data-slots-url="{{ route('admin.calendar.slots') }}"
          data-day-url="{{ route('admin.calendar.day') }}"
          data-store-url="{{ route('admin.reservations.store') }}"
+         data-approve-url="{{ route('admin.reservations.approve', ['reservation' => '__ID__']) }}"
+         data-reject-url="{{ route('admin.reservations.reject', ['reservation' => '__ID__']) }}"
          data-cancel-url="{{ route('admin.reservations.cancel', ['reservation' => '__ID__']) }}"
+         data-calendar-url="{{ route('admin.calendar') }}"
+         data-week="{{ $weekStartDate }}"
+         data-open="{{ $openReservationId }}"
          data-csrf="{{ csrf_token() }}"
          data-slot-minutes="{{ $slotMinutes }}"
          data-error="{{ __('messages.calendar_generic_error') }}"
+         data-price-required="{{ __('messages.reservation_final_price_required') }}"
          data-hint-block="Klikni na termin da ga zatvoriš ili otvoriš. Na računaru možeš i da prevučeš mišem preko više termina."
-         data-hint-reserve="Klikni na slobodan termin (ili prevuci preko više njih) da upišeš rezervaciju. Klik na postojeću rezervaciju otvara detalje i otkazivanje.">
+         data-hint-reserve="Klikni na slobodan termin (ili prevuci preko više njih) da upišeš rezervaciju. Klik na postojeću rezervaciju otvara detalje, odobravanje i otkazivanje.">
 
         <div class="cal__grid">
 
@@ -258,7 +265,7 @@
         </div>
     </div>
 
-    {{-- ===== Prozor: detalji rezervacije i otkazivanje ===== --}}
+    {{-- ===== Prozor: detalji rezervacije, odobravanje, uklanjanje i otkazivanje ===== --}}
     <div class="cal-modal" id="detail-modal" hidden>
         <div class="cal-modal__backdrop" data-modal-close></div>
 
@@ -270,13 +277,27 @@
             <p class="cal-modal__when" id="detail-when"></p>
 
             <dl class="cal-detail">
-                <div data-row="title"><dt>Usluga</dt><dd></dd></div>
+                <div data-row="title"><dt>Usluge</dt><dd></dd></div>
+                <div data-row="contact"><dt>Kontakt</dt><dd></dd></div>
                 <div data-row="phone"><dt>Telefon</dt><dd></dd></div>
                 <div data-row="email"><dt>Email</dt><dd></dd></div>
                 <div data-row="price"><dt>Cena</dt><dd></dd></div>
                 <div data-row="note"><dt>Napomena</dt><dd></dd></div>
                 <div data-row="source"><dt>Način upisa</dt><dd></dd></div>
             </dl>
+
+            {{-- Samo za zahteve sa uslugom "Na upit": admin upisuje cenu pre odobravanja --}}
+            <div class="cal-approve" id="approve-area" hidden>
+                <div class="form-group">
+                    <label for="approve-price">Konačna cena u RSD</label>
+                    <input type="number" id="approve-price" min="0" step="1" inputmode="numeric">
+                    <p class="form-hint">Cena nije određena unapred. Upiši iznos koji klijent plaća.</p>
+                </div>
+            </div>
+
+            <p class="cal-confirm-text" id="remove-text" hidden>
+                Zahtev će biti uklonjen, a termin ponovo slobodan. Klijentu se ništa ne šalje.
+            </p>
 
             <div class="cal-cancel" id="cancel-area" hidden>
                 <label for="cancel-reason">Razlog otkazivanja (nije obavezan)</label>
@@ -286,8 +307,15 @@
             <p class="error-message" id="detail-error" role="alert"></p>
 
             <div class="form-actions">
-                <button type="button" class="btn btn--danger" id="cancel-start">Otkaži termin</button>
+                {{-- Zahtev na cekanju: Odobri ili Ukloni --}}
+                <button type="button" class="btn btn--approve" id="approve-button" hidden>Odobri</button>
+                <button type="button" class="btn btn--danger" id="remove-start" hidden>Ukloni zahtev</button>
+                <button type="button" class="btn btn--danger-solid" id="remove-confirm" hidden>Potvrdi uklanjanje</button>
+
+                {{-- Potvrdjen termin: samo otkazivanje --}}
+                <button type="button" class="btn btn--danger" id="cancel-start" hidden>Otkaži termin</button>
                 <button type="button" class="btn btn--danger-solid" id="cancel-confirm" hidden>Potvrdi otkazivanje</button>
+
                 <button type="button" class="btn btn--ghost" data-modal-close>Zatvori</button>
             </div>
         </div>
@@ -304,10 +332,16 @@
             var slotsUrl = calendar.getAttribute('data-slots-url');
             var dayUrl = calendar.getAttribute('data-day-url');
             var storeUrl = calendar.getAttribute('data-store-url');
+            var approveUrlTemplate = calendar.getAttribute('data-approve-url');
+            var rejectUrlTemplate = calendar.getAttribute('data-reject-url');
             var cancelUrlTemplate = calendar.getAttribute('data-cancel-url');
+            var calendarUrl = calendar.getAttribute('data-calendar-url');
+            var weekStart = calendar.getAttribute('data-week');
+            var openReservationId = calendar.getAttribute('data-open');
             var csrfToken = calendar.getAttribute('data-csrf');
             var slotMinutes = parseInt(calendar.getAttribute('data-slot-minutes'), 10);
             var errorText = calendar.getAttribute('data-error');
+            var priceRequiredText = calendar.getAttribute('data-price-required');
             var hintBlock = calendar.getAttribute('data-hint-block');
             var hintReserve = calendar.getAttribute('data-hint-reserve');
 
@@ -334,11 +368,18 @@
             // Prozor sa detaljima
             var detailModal = document.getElementById('detail-modal');
             var detailError = document.getElementById('detail-error');
+            var approveArea = document.getElementById('approve-area');
+            var approvePrice = document.getElementById('approve-price');
+            var approveButton = document.getElementById('approve-button');
+            var removeText = document.getElementById('remove-text');
+            var removeStart = document.getElementById('remove-start');
+            var removeConfirm = document.getElementById('remove-confirm');
             var cancelArea = document.getElementById('cancel-area');
             var cancelReason = document.getElementById('cancel-reason');
             var cancelStart = document.getElementById('cancel-start');
             var cancelConfirm = document.getElementById('cancel-confirm');
             var currentReservationId = null;
+            var currentNeedsPrice = false;
 
             var lastFocusedElement = null;
 
@@ -619,7 +660,7 @@
                 });
             });
 
-            // ----- Detalji i otkazivanje -----
+            // ----- Detalji, odobravanje, uklanjanje i otkazivanje -----
             function setDetailRow(rowName, value) {
                 var row = detailModal.querySelector('[data-row="' + rowName + '"]');
 
@@ -634,38 +675,116 @@
 
             function openDetailModal(reservation) {
                 var statusBadge = document.getElementById('detail-status');
+                var servicesText = reservation.items_text;
+                var phoneToShow = reservation.phone;
+                var isPending = (reservation.status === 'pending');
 
                 currentReservationId = reservation.id;
+                currentNeedsPrice = (isPending && reservation.needs_price === true);
 
                 document.getElementById('detail-name').textContent = reservation.name;
                 document.getElementById('detail-when').textContent = reservation.when;
 
                 statusBadge.textContent = reservation.status_label;
 
-                if (reservation.status === 'pending') {
+                if (isPending) {
                     statusBadge.className = 'badge badge--pending';
                 } else {
                     statusBadge.className = 'badge badge--active';
                 }
 
-                setDetailRow('title', reservation.title);
-                setDetailRow('phone', reservation.phone);
+                // Usluge sa opcijama i cenama; ako ih nema (rucno upisan termin), prikazuje se naslov
+                if (!servicesText) {
+                    servicesText = reservation.title;
+                }
+
+                // Ako je izabran kanal, broj je vec u redu "Kontakt", pa se ne prikazuje dvaput
+                if (reservation.contact_label) {
+                    phoneToShow = '';
+                }
+
+                setDetailRow('title', servicesText);
+                setDetailRow('contact', reservation.contact_label);
+                setDetailRow('phone', phoneToShow);
                 setDetailRow('email', reservation.email);
                 setDetailRow('price', reservation.price_label);
                 setDetailRow('note', reservation.note);
                 setDetailRow('source', reservation.source_label);
 
-                // Otkazivanje krece zatvoreno, tek posle klika na "Otkazi termin" se trazi potvrda
-                cancelArea.hidden = true;
-                cancelReason.value = '';
-                cancelStart.hidden = false;
+                // Pocetno stanje dugmadi
+                approveArea.hidden = !currentNeedsPrice;
+                approvePrice.value = '';
+                approveButton.hidden = !isPending;
+                approveButton.disabled = false;
+                removeStart.hidden = !isPending;
+                removeConfirm.hidden = true;
+                removeConfirm.disabled = false;
+                removeText.hidden = true;
+
+                cancelStart.hidden = isPending;
                 cancelConfirm.hidden = true;
                 cancelConfirm.disabled = false;
+                cancelArea.hidden = true;
+                cancelReason.value = '';
+
                 detailError.textContent = '';
 
                 openModal(detailModal, null);
             }
 
+            // Odobravanje zahteva
+            approveButton.addEventListener('click', function () {
+                var url = approveUrlTemplate.replace('__ID__', currentReservationId);
+                var price = approvePrice.value;
+
+                detailError.textContent = '';
+
+                if (currentNeedsPrice && price === '') {
+                    detailError.textContent = priceRequiredText;
+                    approvePrice.focus();
+                    return;
+                }
+
+                approveButton.disabled = true;
+
+                sendJson(url, { price: price }, function (isSuccess, data) {
+                    if (isSuccess) {
+                        window.location.reload();
+                        return;
+                    }
+
+                    approveButton.disabled = false;
+                    detailError.textContent = extractError(data);
+                });
+            });
+
+            // Uklanjanje zahteva (u dva koraka, da se ne ukloni greskom)
+            removeStart.addEventListener('click', function () {
+                removeText.hidden = false;
+                removeStart.hidden = true;
+                removeConfirm.hidden = false;
+                approveButton.hidden = true;
+                approveArea.hidden = true;
+            });
+
+            removeConfirm.addEventListener('click', function () {
+                var url = rejectUrlTemplate.replace('__ID__', currentReservationId);
+
+                detailError.textContent = '';
+                removeConfirm.disabled = true;
+
+                sendJson(url, {}, function (isSuccess, data) {
+                    if (isSuccess) {
+                        window.location.reload();
+                        return;
+                    }
+
+                    removeConfirm.disabled = false;
+                    detailError.textContent = extractError(data);
+                });
+            });
+
+            // Otkazivanje potvrdjenog termina
             cancelStart.addEventListener('click', function () {
                 cancelArea.hidden = false;
                 cancelStart.hidden = true;
@@ -690,7 +809,6 @@
                 });
             });
 
-            // ----- Prekidac nacina rada -----
             var modeButtons = document.querySelectorAll('[data-mode]');
 
             function setMode(newMode) {
@@ -719,7 +837,6 @@
                 });
             }
 
-            // ----- Mis i dodir: pritisak, prevlacenje, pustanje -----
             calendar.addEventListener('pointerdown', function (event) {
                 var cell = event.target.closest('[data-slot]');
 
@@ -727,7 +844,6 @@
                     return;
                 }
 
-                // Mis: samo levi taster
                 if (event.pointerType === 'mouse' && event.button !== 0) {
                     return;
                 }
@@ -738,7 +854,6 @@
                 targetBlocked = !isBlocked(cell);
             });
 
-            // Prevlacenje radi samo misem i samo unutar jednog dana
             calendar.addEventListener('pointerover', function (event) {
                 var cell = event.target.closest('[data-slot]');
 
@@ -783,10 +898,8 @@
                 applyRange(cells, blocked);
             });
 
-            // Prst je poceo da skroluje stranicu: nista ne menjamo
             document.addEventListener('pointercancel', resetDrag);
 
-            // ----- Klikovi: tastatura, rezervacije, dugme "Zatvori/Otvori dan" -----
             calendar.addEventListener('click', function (event) {
                 var cell = event.target.closest('[data-slot]');
                 var reservationButton = event.target.closest('.cal-reservation');
@@ -797,7 +910,6 @@
                     return;
                 }
 
-                // detail === 0 znaci da klik dolazi sa tastature (mis i dodir su vec obradjeni gore)
                 if (cell !== null && !cell.disabled && event.detail === 0) {
                     if (mode === 'reserve') {
                         openReservationModal([cell]);
@@ -821,7 +933,6 @@
 
                 sendJson(dayUrl, { date: date, closed: shouldClose }, function (isSuccess, data) {
                     if (isSuccess) {
-                        // Ceo dan menja izgled (kolona, zaglavlje, dugme), pa je najjednostavnije ponovo ucitati
                         window.location.reload();
                         return;
                     }
@@ -831,7 +942,6 @@
                 });
             }
 
-            // ----- Zatvaranje prozora: X, pozadina, dugme "Zatvori" i Escape -----
             document.addEventListener('click', function (event) {
                 var closeTrigger = event.target.closest('[data-modal-close]');
 
@@ -853,6 +963,32 @@
                     closeModal(detailModal);
                 }
             });
+
+            // ----- Link iz mejla: ?reservation=ID otvara detalje te rezervacije -----
+            function openReservationFromLink() {
+                var blocks = calendar.querySelectorAll('.cal-reservation');
+                var payload = null;
+                var i = 0;
+
+                for (i = 0; i < blocks.length; i++) {
+                    payload = JSON.parse(blocks[i].getAttribute('data-reservation'));
+
+                    if (String(payload.id) === openReservationId) {
+                        blocks[i].scrollIntoView({ block: 'center', inline: 'nearest' });
+                        openDetailModal(payload);
+                        break;
+                    }
+                }
+
+                // Adresa ostaje na istoj nedelji, ali bez ?reservation, da osvezavanje ne otvara prozor ponovo
+                if (window.history && typeof window.history.replaceState === 'function') {
+                    window.history.replaceState(null, '', calendarUrl + '?week=' + weekStart);
+                }
+            }
+
+            if (openReservationId !== null && openReservationId !== '') {
+                openReservationFromLink();
+            }
         })();
     </script>
 @endsection

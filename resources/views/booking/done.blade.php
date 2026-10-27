@@ -55,7 +55,8 @@
                 </div>
 
                 <p class="booking-done__hold">
-                    Termin je zadržan za vas do {{ $holdUntil }}. Ako salon do tada ne odgovori, termin se oslobađa.
+                    Termin je rezervisan za vas dok salon ne potvrdi zahtev. Ako salon ima pitanja,
+                    javiće vam se putem kanala koji ste izabrali.
                 </p>
 
                 <a href="{{ route('landing') }}" class="btn btn--solid">Nazad na početnu</a>

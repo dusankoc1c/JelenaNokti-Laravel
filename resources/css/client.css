@@ -1,10 +1,4 @@
-/* =========================================================
-   Jelena Beauty - klijentski deo
-   Mobile-first: osnovni stilovi su za telefon,
-   a @media (min-width: 900px) dodaje desktop raspored.
-   ========================================================= */
 
-/* ===== Tokeni ===== */
 :root {
     --green: #578057;
     --green-deep: #2f4a33;
@@ -579,7 +573,6 @@ img {
     overflow-x: clip;
 }
 
-/* Uvod u sekciju: sve centrirano, jedno ispod drugog */
 .services__intro {
     display: flex;
     flex-direction: column;
@@ -634,7 +627,6 @@ img {
     color: #34463a;
 }
 
-/* Naslov kategorije sa kosom linijom */
 .services__category {
     display: flex;
     align-items: center;
@@ -2151,5 +2143,102 @@ img {
 @media (prefers-reduced-motion: reduce) {
     .booking-done__card {
         animation: none;
+    }
+}
+
+
+
+/* =========================================================
+   Izbor kanala kontakta
+   ========================================================= */
+
+.field--channels {
+    min-width: 0;
+    border: 0;
+}
+
+.field--channels legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.channel-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+@media (min-width: 560px) {
+    .channel-options {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.channel {
+    position: relative;
+    display: block;
+    cursor: pointer;
+}
+
+.channel__input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.channel__box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 12px;
+    border: 1.5px solid var(--sage);
+    background-color: var(--paper);
+    color: var(--green-deep);
+    font-weight: 500;
+    text-align: center;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.channel__input:checked + .channel__box {
+    border-color: var(--green-deep);
+    background-color: var(--green-deep);
+    color: var(--white);
+}
+
+.channel__input:focus-visible + .channel__box {
+    outline: 3px solid var(--green);
+    outline-offset: 2px;
+}
+
+.channel:active .channel__box {
+    transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .channel__input:not(:checked) + .channel__box:hover {
+        background-color: var(--sage-soft);
+    }
+}
+
+.field__hint {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+}
+
+.field__hint:empty {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .channel__box {
+        transition: none;
     }
 }

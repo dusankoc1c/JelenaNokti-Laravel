@@ -14,10 +14,10 @@ class CalendarService
 {
     private const WEEKDAY_NAMES = ['Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub', 'Ned'];
     private const MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'];
+
     public function __construct(private ReservationExpiryService $expiryService)
     {}
 
-    // Svi pocetci termina u toku dana: 09:00, 09:30, ... 21:30
     public function getSlotTimes(): array
     {
         $step = (int) config('salon.slot_minutes');
@@ -33,7 +33,6 @@ class CalendarService
         return $times;
     }
 
-    // Ponedeljak nedelje u kojoj je zadati datum. Ako datum fali ili nije ispravan, uzima se danas.
     public function getWeekStart(?string $dateInput): Carbon
     {
         $date = Carbon::today();
@@ -62,10 +61,19 @@ class CalendarService
             . $weekEnd->day . '. ' . self::MONTH_NAMES[$weekEnd->month - 1] . ' ' . $weekEnd->year;
     }
 
-    // Podaci za 7 dana: zatvoren dan, zatvoreni termini i rezervacije
+    // Rezervacija koju treba otvoriti iz linka (?reservation=ID).
+    // U kalendaru se vide samo aktivne (na cekanju ili potvrdjene), pa se druge ignorisu.
+    public function findActiveReservation($input): ?Reservation
+    {
+        if (!is_string($input) || !ctype_digit($input)) {
+            return null;
+        }
+
+        return Reservation::active()->find((int) $input);
+    }
+
     public function getWeek(Carbon $weekStart): array
     {
-        // Admin kalendar ne sme da prikazuje zahteve kojima je isteklo vreme
         $this->expiryService->releaseExpired();
 
         $fromDate = $weekStart->toDateString();
@@ -115,7 +123,6 @@ class CalendarService
         return $days;
     }
 
-    // Zatvara ili otvara sve termine od $fromTime do $toTime (ukljucivo) u jednom danu
     public function setSlotsBlocked(string $date, string $fromTime, string $toTime, bool $blocked): void
     {
         $times = $this->getSlotTimes();
@@ -136,7 +143,6 @@ class CalendarService
 
         $selectedTimes = array_slice($times, $fromIndex, $toIndex - $fromIndex + 1);
 
-        // Termin sa rezervacijom ne moze da se zatvori
         if ($blocked) {
             $occupiedSlot = ReservationSlot::where('date', $date)
                 ->whereIn('start_time', $selectedTimes)
@@ -165,7 +171,6 @@ class CalendarService
         });
     }
 
-    // Zatvara ili otvara ceo dan. Dan sa rezervacijama ne moze da se zatvori.
     public function setDayClosed(string $date, bool $closed): void
     {
         if ($closed) {
@@ -219,22 +224,50 @@ class CalendarService
         foreach ($reservations as $reservation) {
             $startIndex = array_search($reservation->start_time, $slotTimes, true);
 
-            // Ako je radno vreme u medjuvremenu promenjeno, rezervacija van mreze se preskace
             if ($startIndex === false) {
                 continue;
             }
 
             $titles = [];
+            $itemLines = [];
+
             foreach ($reservation->items as $item) {
                 $titles[] = $item->service_name;
+
+                // Red za detalje: "Gel lak (Duzina: duga) - 1.500 RSD" (cene samo za online zahteve)
+                if ($item->service_name === '') {
+                    continue;
+                }
+
+                $line = $item->service_name;
+
+                if ($item->options_text !== null && $item->options_text !== '') {
+                    $line = $line . ' (' . $item->options_text . ')';
+                }
+
+                if ($reservation->source === 'client') {
+                    if ($item->price === null) {
+                        $line = $line . ' - Na upit';
+                    } else {
+                        $line = $line . ' - ' . number_format((float) $item->price, 0, ',', '.') . ' RSD';
+                    }
+                }
+
+                $itemLines[] = $line;
             }
+
             $title = implode(', ', $titles);
 
             $endTime = $this->addMinutes($reservation->start_time, $reservation->slot_count * $slotMinutes);
 
+            // Cena "Na upit": online zahtev u kome neka usluga nema cenu. Admin je upisuje pri odobravanju.
+            $needsPrice = ($reservation->price === null && $reservation->source === 'client');
+
             $priceLabel = '';
             if ($reservation->price !== null) {
                 $priceLabel = number_format((float) $reservation->price, 0, ',', '.') . ' RSD';
+            } elseif ($needsPrice) {
+                $priceLabel = 'Na upit';
             }
 
             $statusLabel = 'Potvrđeno';
@@ -253,7 +286,7 @@ class CalendarService
 
             $result[$reservation->date][] = [
                 'id' => $reservation->id,
-                'row' => $startIndex + 2,   // red 1 je zaglavlje mreze
+                'row' => $startIndex + 2,
                 'slot_count' => $reservation->slot_count,
                 'status' => $reservation->status,
                 'name' => $reservation->name,
@@ -265,10 +298,13 @@ class CalendarService
                     'name' => $reservation->name,
                     'phone' => $reservation->phone,
                     'email' => $reservation->email,
+                    'contact_label' => $reservation->contact_label,
                     'note' => $reservation->note,
                     'title' => $title,
+                    'items_text' => implode("\n", $itemLines),
                     'when' => $dateLabel . ', ' . $reservation->start_time . ' - ' . $endTime,
                     'price_label' => $priceLabel,
+                    'needs_price' => $needsPrice,
                     'status' => $reservation->status,
                     'status_label' => $statusLabel,
                     'source_label' => $sourceLabel,
@@ -279,3 +315,4 @@ class CalendarService
         return $result;
     }
 }
+

@@ -25,7 +25,6 @@ class BookingFlowTest extends TestCase
             'salon.slot_minutes' => 30,
             'salon.min_notice_hours' => 12,
             'salon.max_days_ahead' => 60,
-            'salon.pending_hold_hours' => 24,
             'salon.max_active_per_contact' => 3,
             'services.turnstile.secret' => null,
         ]);
@@ -54,7 +53,8 @@ class BookingFlowTest extends TestCase
             'date' => '2026-10-20',
             'start_time' => '14:00',
             'name' => 'Marija Jovanovic',
-            'phone' => '064 123 4567',
+            'contact_method' => 'whatsapp',
+            'contact_value' => '064 123 4567',
             'email' => 'marija@example.com',
             'note' => '',
             'consent' => true,
@@ -76,6 +76,9 @@ class BookingFlowTest extends TestCase
         $this->assertDatabaseHas('reservations', [
             'name' => 'Marija Jovanovic',
             'email' => 'marija@example.com',
+            'contact_method' => 'whatsapp',
+            'contact_value' => '+381641234567',
+            'phone' => '+381641234567',
             'status' => 'pending',
             'source' => 'client',
             'date' => '2026-10-20',
@@ -85,11 +88,85 @@ class BookingFlowTest extends TestCase
         $this->assertDatabaseHas('reservation_items', ['service_name' => 'Gel lak']);
         $this->assertDatabaseCount('reservation_slots', 2);
 
-        $reservation = Reservation::first();
-        $this->assertTrue($reservation->expires_at->equalTo(Carbon::now()->addHours(24)));
+        // Zahtev ne istice sam od sebe
+        $this->assertNull(Reservation::first()->expires_at);
 
         // Korpa je ispraznjena
         $response->assertSessionMissing('cart');
+    }
+
+    public function test_instagram_kontakt_se_cuva_bez_telefona(): void
+    {
+        $service = $this->makeService(60);
+
+        $response = $this
+            ->withSession(['cart' => [$service->id => []]])
+            ->postJson('/zakazivanje', $this->validPayload([
+                'contact_method' => 'instagram',
+                'contact_value' => '@Jeca_Nails',
+            ]));
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('reservations', [
+            'contact_method' => 'instagram',
+            'contact_value' => 'jeca_nails',
+            'phone' => null,
+        ]);
+
+        $this->assertSame('Instagram: @jeca_nails', Reservation::first()->contact_label);
+    }
+
+    public function test_izbor_kanala_je_obavezan(): void
+    {
+        $service = $this->makeService(60);
+
+        $response = $this
+            ->withSession(['cart' => [$service->id => []]])
+            ->postJson('/zakazivanje', $this->validPayload(['contact_method' => '']));
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['contact_method']);
+    }
+
+    public function test_nepoznat_kanal_se_odbija(): void
+    {
+        $service = $this->makeService(60);
+
+        $response = $this
+            ->withSession(['cart' => [$service->id => []]])
+            ->postJson('/zakazivanje', $this->validPayload(['contact_method' => 'telegram']));
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['contact_method']);
+    }
+
+    public function test_neispravan_telefon_se_odbija(): void
+    {
+        $service = $this->makeService(60);
+
+        $response = $this
+            ->withSession(['cart' => [$service->id => []]])
+            ->postJson('/zakazivanje', $this->validPayload(['contact_value' => '064']));
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['contact_value']);
+        $this->assertDatabaseCount('reservations', 0);
+    }
+
+    public function test_neispravno_instagram_ime_se_odbija(): void
+    {
+        $service = $this->makeService(60);
+
+        $response = $this
+            ->withSession(['cart' => [$service->id => []]])
+            ->postJson('/zakazivanje', $this->validPayload([
+                'contact_method' => 'instagram',
+                'contact_value' => 'ja sam jeca',
+            ]));
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['contact_value']);
     }
 
     public function test_zauzet_termin_se_odbija(): void
@@ -102,7 +179,10 @@ class BookingFlowTest extends TestCase
 
         $second = $this
             ->withSession(['cart' => [$service->id => []]])
-            ->postJson('/zakazivanje', $this->validPayload(['email' => 'druga@example.com', 'phone' => '065 555 5555']));
+            ->postJson('/zakazivanje', $this->validPayload([
+                'email' => 'druga@example.com',
+                'contact_value' => '065 555 5555',
+            ]));
 
         $second->assertStatus(422);
         $second->assertJsonValidationErrors(['start_time']);
@@ -175,15 +255,16 @@ class BookingFlowTest extends TestCase
         $this->assertDatabaseCount('reservations', 0);
     }
 
-    public function test_isti_kontakt_ne_moze_da_ima_previse_aktivnih_zahteva(): void
+    public function test_isti_email_ne_moze_da_ima_previse_aktivnih_zahteva(): void
     {
         $dates = ['2026-10-21', '2026-10-22', '2026-10-23'];
 
         foreach ($dates as $date) {
             Reservation::create([
                 'name' => 'Marija',
-                'phone' => '111111',
                 'email' => 'marija@example.com',
+                'contact_method' => 'sms',
+                'contact_value' => '+38160000000',
                 'date' => $date,
                 'start_time' => '10:00',
                 'slot_count' => 1,
@@ -203,7 +284,36 @@ class BookingFlowTest extends TestCase
         $response->assertJsonValidationErrors(['email']);
     }
 
-    public function test_istekao_zahtev_oslobadja_termin(): void
+    public function test_isti_kontakt_sa_drugim_mejlom_se_takodje_ogranicava(): void
+    {
+        $dates = ['2026-10-21', '2026-10-22', '2026-10-23'];
+
+        foreach ($dates as $date) {
+            Reservation::create([
+                'name' => 'Marija',
+                'email' => 'prva@example.com',
+                'contact_method' => 'viber',
+                'contact_value' => '+381641234567',
+                'date' => $date,
+                'start_time' => '10:00',
+                'slot_count' => 1,
+                'duration_minutes' => 30,
+                'status' => 'pending',
+                'source' => 'client',
+            ]);
+        }
+
+        $service = $this->makeService(60);
+
+        $response = $this
+            ->withSession(['cart' => [$service->id => []]])
+            ->postJson('/zakazivanje', $this->validPayload(['email' => 'druga@example.com']));
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['email']);
+    }
+
+    public function test_zahtev_ostaje_u_kalendaru_i_posle_vise_dana(): void
     {
         $service = $this->makeService(60);
 
@@ -211,13 +321,13 @@ class BookingFlowTest extends TestCase
             ->postJson('/zakazivanje', $this->validPayload())
             ->assertOk();
 
-        $this->travelTo(Carbon::create(2026, 10, 15, 11, 0, 0));
+        $this->travelTo(Carbon::create(2026, 10, 19, 11, 0, 0));
 
         $freeStarts = app(AvailabilityService::class)->getFreeStartTimes('2026-10-20', 2);
 
-        $this->assertContains('14:00', $freeStarts);
-        $this->assertDatabaseHas('reservations', ['status' => 'expired']);
-        $this->assertDatabaseCount('reservation_slots', 0);
+        $this->assertNotContains('14:00', $freeStarts);
+        $this->assertDatabaseHas('reservations', ['status' => 'pending']);
+        $this->assertDatabaseCount('reservation_slots', 2);
     }
 
     public function test_stranica_zahtev_primljen_bez_sesije_vodi_na_pocetnu(): void

@@ -8,13 +8,23 @@ use Illuminate\Http\Request;
 
 class CalendarController extends Controller
 {
-    public function __construct(private CalendarService $calendarService){}
+    public function __construct(private CalendarService $calendarService) {}
 
-    public function index(Request $request){
+    public function index(Request $request)
+    {
         $weekInput = $request->query('week');
 
-        if(!is_string($weekInput)){
+        if (!is_string($weekInput)) {
             $weekInput = null;
+        }
+
+        // Link iz mejla (?reservation=ID) otvara nedelju te rezervacije i njene detalje
+        $openReservation = $this->calendarService->findActiveReservation($request->query('reservation'));
+        $openReservationId = '';
+
+        if ($openReservation !== null) {
+            $weekInput = $openReservation->date;
+            $openReservationId = (string) $openReservation->id;
         }
 
         $weekStart = $this->calendarService->getWeekStart($weekInput);
@@ -23,12 +33,15 @@ class CalendarController extends Controller
             'slotTimes' => $this->calendarService->getSlotTimes(),
             'days' => $this->calendarService->getWeek($weekStart),
             'weekLabel' => $this->calendarService->getWeekLabel($weekStart),
+            'weekStartDate' => $weekStart->toDateString(),
             'previousWeek' => $weekStart->copy()->subWeek()->toDateString(),
             'nextWeek' => $weekStart->copy()->addWeek()->toDateString(),
+            'openReservationId' => $openReservationId,
         ]);
     }
 
-    public function updateSlots(Request $request){
+    public function updateSlots(Request $request)
+    {
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'from' => ['required', 'date_format:H:i'],
@@ -54,7 +67,8 @@ class CalendarController extends Controller
         return response()->json(['status' => 'ok']);
     }
 
-    public function updateDay(Request $request){
+    public function updateDay(Request $request)
+    {
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'closed' => ['required', 'boolean'],

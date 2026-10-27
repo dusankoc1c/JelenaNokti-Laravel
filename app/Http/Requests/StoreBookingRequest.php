@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Helpers\ContactHelper;
+use App\Models\Reservation;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreBookingRequest extends FormRequest
 {
@@ -11,13 +14,55 @@ class StoreBookingRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $method = $this->input('contact_method');
+        $value = $this->input('contact_value');
+        $email = $this->input('email');
+
+        if (is_string($method) && is_string($value)) {
+            if (in_array($method, Reservation::PHONE_CONTACT_METHODS, true)) {
+                $this->merge(['contact_value' => ContactHelper::normalizePhone($value)]);
+            }
+
+            if ($method === 'instagram') {
+                $this->merge(['contact_value' => ContactHelper::normalizeInstagram($value)]);
+            }
+        }
+
+        if (is_string($email)) {
+            $this->merge(['email' => strtolower(trim($email))]);
+        }
+    }
+
     public function rules(): array
     {
+        $method = $this->input('contact_method');
+
+        $contactRules = ['bail', 'required', 'string', 'max:100'];
+
+        if (in_array($method, Reservation::PHONE_CONTACT_METHODS, true)) {
+            $contactRules[] = function ($attribute, $value, $fail) {
+                if (!ContactHelper::isValidPhone($value)) {
+                    $fail(__('messages.booking_contact_phone_invalid'));
+                }
+            };
+        }
+
+        if ($method === 'instagram') {
+            $contactRules[] = function ($attribute, $value, $fail) {
+                if (!ContactHelper::isValidInstagram($value)) {
+                    $fail(__('messages.booking_contact_instagram_invalid'));
+                }
+            };
+        }
+
         return [
             'date' => ['required', 'date_format:Y-m-d'],
             'start_time' => ['required', 'date_format:H:i'],
             'name' => ['required', 'string', 'min:2', 'max:100', 'not_regex:/(https?:|www\.|@)/i'],
-            'phone' => ['required', 'string', 'min:6', 'max:40', 'regex:/^[0-9+()\/\-\s.]+$/'],
+            'contact_method' => ['required', Rule::in(Reservation::CONTACT_METHODS)],
+            'contact_value' => $contactRules,
             'email' => ['required', 'email', 'max:150'],
             'note' => ['nullable', 'string', 'max:500', 'not_regex:/(https?:|www\.)/i'],
             'consent' => ['accepted'],
@@ -35,10 +80,10 @@ class StoreBookingRequest extends FormRequest
             'name.min' => __('messages.booking_name_invalid'),
             'name.max' => __('messages.booking_name_invalid'),
             'name.not_regex' => __('messages.booking_name_invalid'),
-            'phone.required' => __('messages.booking_phone_required'),
-            'phone.min' => __('messages.booking_phone_invalid'),
-            'phone.max' => __('messages.booking_phone_invalid'),
-            'phone.regex' => __('messages.booking_phone_invalid'),
+            'contact_method.required' => __('messages.booking_contact_method_required'),
+            'contact_method.in' => __('messages.booking_contact_method_required'),
+            'contact_value.required' => __('messages.booking_contact_value_required'),
+            'contact_value.max' => __('messages.booking_contact_value_required'),
             'email.required' => __('messages.booking_email_required'),
             'email.email' => __('messages.booking_email_invalid'),
             'email.max' => __('messages.booking_email_invalid'),

@@ -18,7 +18,7 @@ class ReservationService
         private CartService $cartService
     ) {}
 
-    // Rucno upisivanje termina (admin): odmah je potvrdjeno
+
     public function createManual(array $data): Reservation
     {
         $date = $data['date'];
@@ -102,6 +102,7 @@ class ReservationService
     }
 
     // Zahtev klijenta za usluge iz korpe: upisuje se kao "na cekanju" i drzi termine
+    // dok ga admin ne odobri ili ukloni (zahtev ne istice sam od sebe)
     public function createFromCart(array $data): Reservation
     {
         $lines = $this->cartService->getLines();
@@ -119,13 +120,21 @@ class ReservationService
         $date = $data['date'];
         $startTime = $data['start_time'];
         $name = trim($data['name']);
-        $phone = trim($data['phone']);
         $email = strtolower(trim($data['email']));
         $note = $this->getOptional($data, 'note');
+        $contactMethod = $data['contact_method'];
+        $contactValue = $data['contact_value'];
 
-        $this->assertUnderContactLimit($email, $phone);
+        // Telefon se upisuje samo ako je klijent izabrao kanal koji ide preko broja
+        $phone = null;
 
-        // Ista provera koju je klijent video u kalendaru (usput oslobadja istekle zahteve)
+        if (in_array($contactMethod, Reservation::PHONE_CONTACT_METHODS, true)) {
+            $phone = $contactValue;
+        }
+
+        $this->assertUnderContactLimit($email, $contactValue);
+
+        // Ista provera koju je klijent video u kalendaru
         if (!$this->availabilityService->isStartAvailable($date, $startTime, $slotCount)) {
             throw ValidationException::withMessages([
                 'start_time' => __('messages.booking_slot_unavailable'),
@@ -142,14 +151,15 @@ class ReservationService
         }
 
         $neededTimes = array_slice($slotTimes, $startIndex, $slotCount);
-        $holdHours = (int) config('salon.pending_hold_hours');
 
         try {
-            return DB::transaction(function () use ($lines, $summary, $slotCount, $date, $startTime, $name, $phone, $email, $note, $neededTimes, $holdHours) {
+            return DB::transaction(function () use ($lines, $summary, $slotCount, $date, $startTime, $name, $phone, $email, $contactMethod, $contactValue, $note, $neededTimes) {
                 $reservation = Reservation::create([
                     'name' => $name,
                     'phone' => $phone,
                     'email' => $email,
+                    'contact_method' => $contactMethod,
+                    'contact_value' => $contactValue,
                     'note' => $note,
                     'date' => $date,
                     'start_time' => $startTime,
@@ -158,7 +168,6 @@ class ReservationService
                     'price' => $summary['price'],
                     'status' => Reservation::STATUS_PENDING,
                     'source' => 'client',
-                    'expires_at' => now()->addHours($holdHours),
                 ]);
 
                 // Snimak usluga: cena i trajanje ostaju isti i kad admin kasnije izmeni katalog
@@ -196,6 +205,68 @@ class ReservationService
         }
     }
 
+    // Admin odobrava zahtev na cekanju: postaje potvrdjen, a termini ostaju zauzeti.
+    // Za usluge "Na upit" konacna cena je obavezna. Za ostale je opciona (menja ukupnu cenu).
+    public function approve(Reservation $reservation, $finalPrice): Reservation
+    {
+        // Korak sa mejlovima: posle uspesnog odobravanja ovde ide mejl klijentu "Termin je potvrdjen"
+        return DB::transaction(function () use ($reservation, $finalPrice) {
+            // Ponovo se cita iz baze, da dva klika ili dva taba ne obrade isti zahtev dva puta
+            $current = Reservation::whereKey($reservation->id)->lockForUpdate()->first();
+
+            if ($current === null || $current->status !== Reservation::STATUS_PENDING) {
+                throw ValidationException::withMessages([
+                    'reservation' => __('messages.reservation_not_pending'),
+                ]);
+            }
+
+            $price = $current->price;
+
+            if ($finalPrice !== null && $finalPrice !== '') {
+                $price = $finalPrice;
+            }
+
+            if ($price === null) {
+                throw ValidationException::withMessages([
+                    'price' => __('messages.reservation_final_price_required'),
+                ]);
+            }
+
+            $current->update([
+                'status' => Reservation::STATUS_CONFIRMED,
+                'price' => $price,
+            ]);
+
+            return $current;
+        });
+    }
+
+    // Admin uklanja zahtev na cekanju: termini se oslobadjaju, a zapis ostaje u bazi kao odbijen.
+    // Klijentu se nista ne salje (admin mu se javlja sam, ako treba).
+    public function reject(Reservation $reservation): Reservation
+    {
+        return DB::transaction(function () use ($reservation) {
+            $current = Reservation::whereKey($reservation->id)->lockForUpdate()->first();
+
+            if ($current === null || $current->status !== Reservation::STATUS_PENDING) {
+                throw ValidationException::withMessages([
+                    'reservation' => __('messages.reservation_not_pending'),
+                ]);
+            }
+
+            $current->update([
+                'status' => Reservation::STATUS_REJECTED,
+                'cancelled_by' => 'admin',
+                'cancelled_at' => now(),
+            ]);
+
+            // Brisanje redova oslobadja termine
+            ReservationSlot::where('reservation_id', $current->id)->delete();
+
+            return $current;
+        });
+    }
+
     // Otkazivanje (admin ili klijent). Rezervacija ostaje u bazi, a termini se oslobadjaju.
     public function cancel(Reservation $reservation, string $cancelledBy, ?string $reason): void
     {
@@ -216,20 +287,19 @@ class ReservationService
             // Brisanje redova oslobadja termine
             ReservationSlot::where('reservation_id', $reservation->id)->delete();
         });
-
-        // Korak sa mejlovima: ovde ide mejl klijentu "Termin je otkazan" (ako ima email)
     }
 
-    // Isti email ili telefon ne moze da ima vise od dozvoljenog broja aktivnih zahteva
-    private function assertUnderContactLimit(string $email, string $phone): void
+    // Isti email ili isti kontakt (broj ili Instagram ime) ne moze da ima vise od
+    // dozvoljenog broja aktivnih zahteva
+    private function assertUnderContactLimit(string $email, string $contactValue): void
     {
         $limit = (int) config('salon.max_active_per_contact');
         $today = Carbon::today()->toDateString();
 
         $count = Reservation::active()
             ->where('date', '>=', $today)
-            ->where(function ($query) use ($email, $phone) {
-                $query->where('email', $email)->orWhere('phone', $phone);
+            ->where(function ($query) use ($email, $contactValue) {
+                $query->where('email', $email)->orWhere('contact_value', $contactValue);
             })
             ->count();
 

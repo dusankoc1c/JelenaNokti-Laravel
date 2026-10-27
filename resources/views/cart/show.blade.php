@@ -15,7 +15,6 @@
             @endif
 
             @if (count($lines) == 0)
-                {{-- Prazna korpa --}}
                 <div class="cart-empty">
                     <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                          stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -32,7 +31,6 @@
 
                     <div class="cart-main">
 
-                        {{-- Izabrane usluge --}}
                         <ul class="cart-list">
                             @foreach ($lines as $line)
                                 <li class="cart-item" style="--item-delay: {{ $loop->index * 70 }}ms">
@@ -71,7 +69,6 @@
                             @endforeach
                         </ul>
 
-                        {{-- Izbor termina --}}
                         <section class="booking" id="booking"
                                  data-slots-url="{{ route('cart.slots') }}"
                                  data-from="{{ $bookableRange['from'] }}"
@@ -116,12 +113,20 @@
                             </div>
                         </section>
 
-                        {{-- Podaci klijenta --}}
                         <section class="booking" id="booking-form-box">
                             <h2 class="booking__title">Vaši podaci</h2>
                             <p class="booking__hint">
-                                Salon potvrđuje termin, a obaveštenje stiže na email koji upišete.
+                                Potvrda termina stiže na email koji upišete. Ako salon ima pitanja, javiće vam se putem kanala koji izaberete.
                             </p>
+
+                            @php
+                                $contactChannels = [
+                                    'whatsapp' => 'WhatsApp',
+                                    'viber' => 'Viber',
+                                    'sms' => 'SMS',
+                                    'instagram' => 'Instagram',
+                                ];
+                            @endphp
 
                             <form id="booking-form" class="booking-form" novalidate
                                   data-store-url="{{ route('booking.store') }}"
@@ -136,20 +141,36 @@
                                     <p class="field__error" data-error-for="name"></p>
                                 </div>
 
-                                <div class="booking-form__row">
-                                    <div class="field">
-                                        <label for="booking-phone">Telefon</label>
-                                        <input type="tel" id="booking-phone" name="phone" autocomplete="tel"
-                                               inputmode="tel" maxlength="40" aria-required="true">
-                                        <p class="field__error" data-error-for="phone"></p>
+                                <fieldset class="field field--channels">
+                                    <legend>Kako želite da vas kontaktiramo?</legend>
+
+                                    <div class="channel-options">
+                                        @foreach ($contactChannels as $channelValue => $channelName)
+                                            <label class="channel">
+                                                <input type="radio" class="channel__input" name="contact_method"
+                                                       value="{{ $channelValue }}">
+                                                <span class="channel__box">{{ $channelName }}</span>
+                                            </label>
+                                        @endforeach
                                     </div>
 
-                                    <div class="field">
-                                        <label for="booking-email">Email</label>
-                                        <input type="email" id="booking-email" name="email" autocomplete="email"
-                                               inputmode="email" maxlength="150" aria-required="true">
-                                        <p class="field__error" data-error-for="email"></p>
-                                    </div>
+                                    <p class="field__error" data-error-for="contact_method"></p>
+                                </fieldset>
+
+                                <div class="field" id="contact-value-field" hidden>
+                                    <label for="booking-contact-value" id="contact-value-label">Broj telefona</label>
+                                    <input type="tel" id="booking-contact-value" name="contact_value" maxlength="100"
+                                           autocomplete="tel" aria-required="true">
+                                    <p class="field__hint" id="contact-value-hint"></p>
+                                    <p class="field__error" data-error-for="contact_value"></p>
+                                </div>
+
+                                <div class="field">
+                                    <label for="booking-email">Email</label>
+                                    <input type="email" id="booking-email" name="email" autocomplete="email"
+                                           inputmode="email" maxlength="150" aria-required="true">
+                                    <p class="field__hint">Na ovaj email šaljemo potvrdu termina.</p>
+                                    <p class="field__error" data-error-for="email"></p>
                                 </div>
 
                                 <div class="field">
@@ -166,7 +187,6 @@
                                     <p class="field__error" data-error-for="consent"></p>
                                 </div>
 
-                                {{-- Zamka za botove: ljudi ovo polje ne vide, a botovi ga popune --}}
                                 <div class="hp" aria-hidden="true">
                                     <label>Ne popunjavajte ovo polje
                                         <input type="text" name="website" tabindex="-1" autocomplete="off">
@@ -182,7 +202,6 @@
                         </section>
                     </div>
 
-                    {{-- Pregled --}}
                     <aside class="cart-summary">
                         <h2 class="cart-summary__title">Pregled</h2>
 
@@ -205,7 +224,6 @@
                             </div>
                         </dl>
 
-                        {{-- Dugme je van forme, a atribut form ga ipak vezuje za nju --}}
                         <button type="submit" form="booking-form" class="btn btn--light" id="booking-submit" disabled>
                             Pošalji zahtev
                         </button>
@@ -224,6 +242,5 @@
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     @endif
 
-    {{-- ?v= osvezava kes browsera kad se fajl promeni --}}
     <script src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
 @endsection

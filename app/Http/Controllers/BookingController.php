@@ -28,7 +28,6 @@ class BookingController extends Controller
     {
         $data = $request->validated();
 
-        // Zamka za botove: ljudi ne vide ovo polje. Botu odgovaramo "uspesno" da ne nauci sta ga odaje.
         if ($request->filled('website')) {
             return response()->json(['redirect' => route('landing')]);
         }
@@ -81,18 +80,11 @@ class BookingController extends Controller
             $priceLabel = number_format((float) $reservation->price, 0, ',', '.') . ' RSD';
         }
 
-        $holdUntil = '';
-
-        if ($reservation->expires_at !== null) {
-            $holdUntil = $reservation->expires_at->format('j.n.') . ' u ' . $reservation->expires_at->format('H:i');
-        }
-
         return view('booking.done', [
             'reservation' => $reservation,
             'whenLabel' => $whenLabel,
             'durationLabel' => $this->formatDuration($reservation->duration_minutes),
             'priceLabel' => $priceLabel,
-            'holdUntil' => $holdUntil,
         ]);
     }
 

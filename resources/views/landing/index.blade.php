@@ -183,7 +183,6 @@
                     <ul class="services__points">
                         <li data-reveal-item style="--reveal-delay: 300ms">Više usluga u jednom dolasku</li>
                         <li data-reveal-item style="--reveal-delay: 380ms">Potvrda termina na mejl</li>
-                        <li data-reveal-item style="--reveal-delay: 460ms">Podsetnik dan pre termina</li>
                     </ul>
                 </div>
 

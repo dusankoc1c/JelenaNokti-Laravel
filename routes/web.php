@@ -53,6 +53,8 @@ Route::post('/admin/calendar/day', [CalendarController::class, 'updateDay'])->na
 
 //admin rezervacije sin
 Route::post('/admin/reservations', [ReservationController::class, 'store'])->name('admin.reservations.store');
+Route::post('/admin/reservations/{reservation}/approve', [ReservationController::class, 'approve'])->name('admin.reservations.approve');
+Route::post('/admin/reservations/{reservation}/reject', [ReservationController::class, 'reject'])->name('admin.reservations.reject');
 Route::post('/admin/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('admin.reservations.cancel');
 
 // korpa klijent
