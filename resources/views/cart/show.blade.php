@@ -6,7 +6,7 @@
 
     @include('partials.site-header')
 
-    <main class="cart-page">
+    <main class="cart-page" id="sadrzaj">
         <div class="container">
             <h1 class="section-title cart-page__title">Vaša korpa</h1>
 

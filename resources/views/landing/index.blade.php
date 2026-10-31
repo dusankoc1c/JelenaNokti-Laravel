@@ -6,34 +6,51 @@
 
     @include('partials.site-header')
 
-    <main>
-        {{-- ===== Hero: leva polovina slika, desna tekst ===== --}}
+    <main id="sadrzaj">
         <section class="hero">
             <div class="hero__media">
-                @if ($heroImageUrl != null)
-                    <img class="hero__image" src="{{ $heroImageUrl }}" alt="Negovani nokti" fetchpriority="high">
-                @else
-                    <div class="hero__image placeholder"></div>
-                @endif
+                <div class="hero__parallax" data-parallax="0.1">
+                    @if ($heroImageUrl != null)
+                        <img class="hero__image" src="{{ $heroImageUrl }}" alt="Negovani nokti" fetchpriority="high">
+                    @else
+                        <div class="hero__image placeholder"></div>
+                    @endif
+                </div>
+
+                <span class="hero__chip">Online zakazivanje</span>
             </div>
 
-            {{-- Omotac nosi senku, panel unutra je zeleni deo sa kosom ivicom --}}
             <div class="hero__content">
                 <div class="hero__panel">
-                    <h1 class="hero__title">Pružite vašim noktima negu kakvu zaslužuju</h1>
+                    <span class="hero__shape hero__shape--a" aria-hidden="true"></span>
+                    <span class="hero__shape hero__shape--b" aria-hidden="true"></span>
+
+                    <p class="hero__eyebrow">Manikir · Pedikir · Dizajn</p>
+
+                    <h1 class="hero__title">
+                        <span class="hero__word"><span style="--i: 0">Pružite</span></span>
+                        <span class="hero__word"><span style="--i: 1">vašim</span></span>
+                        <span class="hero__word"><span style="--i: 2">noktima</span></span>
+                        <span class="hero__word"><span style="--i: 3">negu</span></span>
+                        <span class="hero__word"><span style="--i: 4">kakvu</span></span>
+                        <span class="hero__word"><span style="--i: 5">zaslužuju</span></span>
+                    </h1>
+
                     <p class="hero__text">
                         Manikir i pedikir u mirnom ambijentu, uz pažnju za svaki detalj.
                         Izaberite uslugu i zakažite termin za par minuta.
                     </p>
+
                     <div class="hero__actions">
                         <a href="#usluge" class="btn btn--light">Pogledaj Usluge</a>
-                        <a href="#radovi" class="btn btn--light">Pogledaj Radove</a>
+                        <a href="#radovi" class="btn btn--outline-light">Pogledaj Radove</a>
                     </div>
+
+                    <a href="#radovi" class="hero__scroll" aria-label="Skroluj do radova">Skroluj</a>
                 </div>
             </div>
         </section>
 
-        {{-- ===== Nasi radovi ===== --}}
         <section class="section works" id="radovi">
             <div class="container">
                 <h2 class="section-title works__title" data-reveal>Naši radovi</h2>
@@ -42,11 +59,10 @@
             <ul class="works__track" id="works-track" tabindex="0" role="region" aria-label="Naši radovi" data-reveal-group>
                 @for ($index = 0; $index < 8; $index++)
                     @php
-                        // Zakasnjenje samo za prvih par slika, ostale su van ekrana
-                        $delay = $index * 80;
+                        $delay = $index * 110;
 
                         if ($index > 4) {
-                            $delay = 320;
+                            $delay = 440;
                         }
                     @endphp
 
@@ -64,6 +80,11 @@
             </ul>
 
             <div class="container">
+                <div class="works__meta">
+                    <span class="works__counter" id="works-counter" aria-hidden="true">01 / 08</span>
+                    <span class="works__progress" aria-hidden="true"><span id="works-progress"></span></span>
+                </div>
+
                 <div class="works__controls">
                     <button type="button" class="icon-button" id="works-prev" aria-label="Prethodni rad">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -82,22 +103,35 @@
             </div>
         </section>
 
-        {{-- ===== Instagram ===== --}}
+        @php
+            $ribbonWords = ['Manikir', 'Pedikir', 'Nega', 'Dizajn', 'Nails By Jeca'];
+        @endphp
+
+        <div class="ribbon" aria-hidden="true">
+            <div class="ribbon__track">
+                @for ($copy = 0; $copy < 2; $copy++)
+                    <div class="ribbon__group">
+                        @for ($repeat = 0; $repeat < 2; $repeat++)
+                            @foreach ($ribbonWords as $ribbonWord)
+                                <span>{{ $ribbonWord }}</span><i></i>
+                            @endforeach
+                        @endfor
+                    </div>
+                @endfor
+            </div>
+        </div>
+
         @php
             $instagramUrl = 'https://www.instagram.com/nailssbyjeca/';
-
-            // Koje slike iz radova idu u mrezu (indeksi 0-7), po redovima
             $instaRows = [[0, 1, 3], [2, 6, 7]];
-
             $tileNumber = 0;
         @endphp
 
         <section class="insta-wraper" id="instagram">
-            <h2 class="section-title insta-title" data-reveal>Pratite nas na Instagramu</h2>
+            <h2 class="section-title insta-title" data-reveal="mask">Pratite nas na Instagramu</h2>
 
-            <div class="instagram" data-reveal>
+            <div class="instagram" data-reveal="scale">
 
-                {{-- Zaglavlje profila --}}
                 <div class="insta-naslov">
                     <div class="insta-pf">
                         <div class="insta-pf-slika">
@@ -121,7 +155,6 @@
                     </a>
                 </div>
 
-                {{-- Kartica "Objave" kao na pravom profilu --}}
                 <div class="insta-tab">
                     <span>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -132,13 +165,12 @@
                     </span>
                 </div>
 
-                {{-- Mreza slika --}}
                 <div class="insta-sadrzaj" data-reveal-group>
                     @foreach ($instaRows as $row)
                         <div class="insta-row">
                             @foreach ($row as $imageIndex)
                                 <a href="{{ $instagramUrl }}" class="insta-slika" target="_blank" rel="noopener noreferrer"
-                                   data-reveal-item style="--reveal-delay: {{ $tileNumber * 70 }}ms">
+                                   data-reveal-item style="--reveal-delay: {{ $tileNumber * 110 }}ms">
                                     @if (isset($workImageUrls[$imageIndex]))
                                         <img src="{{ $workImageUrls[$imageIndex] }}"
                                              alt="Rad salona, otvara Instagram" loading="lazy" decoding="async">
@@ -164,25 +196,23 @@
             </div>
         </section>
 
-        {{-- ===== Usluge ===== --}}
         <section class="section services" id="usluge">
             <div class="container">
 
-                {{-- Uvod u sekciju: naslov, kosa linija, opis i tri prednosti --}}
                 <div class="services__intro" data-reveal-group>
-                    <h2 class="section-title services__title" data-reveal-item>Usluge koje pružamo</h2>
+                    <h2 class="section-title services__title" data-reveal="mask">Usluge koje pružamo</h2>
 
                     <span class="services__bar" aria-hidden="true" data-reveal-item
-                          style="--reveal-delay: 120ms"></span>
+                          style="--reveal-delay: 200ms"></span>
 
-                    <p class="services__lead" data-reveal-item style="--reveal-delay: 200ms">
+                    <p class="services__lead" data-reveal-item style="--reveal-delay: 300ms">
                         Pogledajte šta nudimo i izaberite uslugu koja vam odgovara.
                         Termin zakazujete direktno ovde, bez poziva i čekanja.
                     </p>
 
                     <ul class="services__points">
-                        <li data-reveal-item style="--reveal-delay: 300ms">Više usluga u jednom dolasku</li>
-                        <li data-reveal-item style="--reveal-delay: 380ms">Potvrda termina na mejl</li>
+                        <li data-reveal-item style="--reveal-delay: 450ms">Više usluga u jednom dolasku</li>
+                        <li data-reveal-item style="--reveal-delay: 570ms">Potvrda termina na mejl</li>
                     </ul>
                 </div>
 
@@ -212,8 +242,6 @@
                             }
                             $serviceCounter++;
 
-                            // Da li usluga ima opcije (npr. duzina noktiju) i da li se dodaje odmah posle izbora.
-                            // Odmah: tacno jedna grupa i ona je obavezna. Inace se na kraju klikne "Dodaj u korpu".
                             $groupCount = count($service->optionGroups);
                             $hasOptions = '0';
                             $isAutoAdd = '0';
@@ -233,7 +261,7 @@
                                 <div class="service-row__frame">
                                     @if ($service->image_url != null)
                                         <img src="{{ $service->image_url }}" alt="{{ $service->name }}"
-                                             loading="lazy" decoding="async">
+                                             loading="lazy" decoding="async" data-parallax="0.07">
                                     @else
                                         <div class="placeholder"></div>
                                     @endif
@@ -252,7 +280,6 @@
                                     <span>{{ $service->duration_label }}</span>
                                 </div>
 
-                                {{-- Dugme: bez opcija odmah dodaje u korpu, sa opcijama otvara izbor ispod --}}
                                 @if ($hasOptions == '1')
                                     <button type="button" class="btn btn--light btn--with-icon" data-reserve
                                             data-service-id="{{ $service->id }}" data-has-options="1"
@@ -270,7 +297,6 @@
                                     </button>
                                 @endif
 
-                                {{-- Dropdown sa opcijama (spusta se ispod dugmeta) --}}
                                 @if ($hasOptions == '1')
                                     <div class="option-panel" id="option-panel-{{ $service->id }}"
                                          data-service-id="{{ $service->id }}" data-auto-add="{{ $isAutoAdd }}">
@@ -304,7 +330,6 @@
 
                                                             @foreach ($optionGroup->options as $option)
                                                                 @php
-                                                                    // Doplata se prikazuje samo ako usluga ima cenu
                                                                     $priceDeltaText = '';
                                                                     $durationDeltaText = '';
                                                                     $priceDelta = (float) $option->price_delta;

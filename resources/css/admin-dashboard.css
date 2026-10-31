@@ -10,13 +10,11 @@ body {
     color: #2e2a28;
 }
 
-/* ===== Layout - sidebar + sadržaj ===== */
 .admin-layout {
     display: flex;
     min-height: 100vh;
 }
 
-/* ===== Sidebar ===== */
 .sidebar {
     width: 240px;
     background-color: #2e2a28;
@@ -83,7 +81,6 @@ body {
     color: #ffffff;
 }
 
-/* ===== Glavni sadržaj ===== */
 .main-content {
     flex-grow: 1;
     padding: 32px 40px;
@@ -105,7 +102,6 @@ body {
     margin-top: 4px;
 }
 
-/* ===== Statistika kartice ===== */
 .stats-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -136,7 +132,6 @@ body {
     color: #c98a5e;
 }
 
-/* ===== Sekcija sa listom rezervacija ===== */
 .section-box {
     background-color: #ffffff;
     border: 1px solid #eae3de;
@@ -157,7 +152,6 @@ body {
     font-size: 14px;
 }
 
-/* ===== Zaglavlje stranice sa dugmetom ===== */
 .page-header--with-action {
     display: flex;
     justify-content: space-between;
@@ -165,7 +159,6 @@ body {
     gap: 16px;
 }
 
-/* ===== Dugmad ===== */
 .btn {
     display: inline-block;
     padding: 10px 18px;
@@ -212,7 +205,6 @@ body {
     font-size: 13px;
 }
 
-/* ===== Poruke (uspeh / greska) ===== */
 .alert {
     padding: 12px 16px;
     border-radius: 8px;
@@ -232,7 +224,6 @@ body {
     color: #b8493d;
 }
 
-/* ===== Tabela ===== */
 .data-table {
     width: 100%;
     border-collapse: collapse;
@@ -264,7 +255,6 @@ body {
     display: inline;
 }
 
-/* ===== Statusi ===== */
 .badge {
     display: inline-block;
     padding: 3px 10px;
@@ -283,7 +273,6 @@ body {
     color: #8a827c;
 }
 
-/* ===== Forme ===== */
 .form-box {
     max-width: 520px;
 }
@@ -340,7 +329,6 @@ body {
     margin-top: 6px;
 }
 
-/* Dugmad u prozoru ne smeju da izadju iz njega kad ih je vise */
 .form-actions {
     display: flex;
     flex-wrap: wrap;
@@ -348,7 +336,6 @@ body {
     margin-top: 28px;
 }
 
-/* ===== Forma usluge: dodatna polja ===== */
 .form-group textarea {
     width: 100%;
     padding: 10px 12px;
@@ -387,7 +374,6 @@ body {
     margin-top: 14px;
 }
 
-/* ===== Slike ===== */
 .image-preview {
     display: block;
     max-width: 220px;
@@ -410,7 +396,6 @@ body {
     background-color: #f1ece8;
 }
 
-/* ===== Grupe opcija ===== */
 .option-group {
     border: 1px solid #eae3de;
     border-radius: 10px;
@@ -477,11 +462,6 @@ body {
     }
 }
 
-
-/* =========================================================
-   Kalendar
-   ========================================================= */
-
 .cal-nav {
     display: flex;
     gap: 8px;
@@ -531,7 +511,6 @@ body {
     background-color: #d9d1cb;
 }
 
-/* Okvir koji skroluje: zaglavlje dana i kolona sa vremenom ostaju na mestu */
 .cal {
     min-height: 420px;
     max-height: calc(100vh - 240px);
@@ -551,7 +530,6 @@ body {
     min-width: 860px;
 }
 
-/* ----- Zaglavlje ----- */
 .cal__corner {
     position: sticky;
     top: 0;
@@ -629,7 +607,6 @@ body {
     cursor: wait;
 }
 
-/* ----- Kolona sa vremenom ----- */
 .cal__time {
     position: sticky;
     left: 0;
@@ -652,7 +629,6 @@ body {
     color: #2e2a28;
 }
 
-/* ----- Termini ----- */
 .cal-slot {
     height: 34px;
     padding: 0;
@@ -674,12 +650,10 @@ body {
     }
 }
 
-/* Zatvoren termin: dijagonalni sraf */
 .cal-slot.is-blocked {
     background: repeating-linear-gradient(135deg, #e3dad3 0, #e3dad3 4px, #f3eee9 4px, #f3eee9 8px);
 }
 
-/* Zatvoren ceo dan i prosli dani ne mogu da se menjaju */
 .cal-slot.is-day-closed {
     background: #d9d1cb;
     cursor: not-allowed;
@@ -691,7 +665,6 @@ body {
     opacity: 0.7;
 }
 
-/* Oznaceno prevlacenjem (mora posle .is-blocked da ga pregazi) */
 .cal-slot.is-selecting {
     background: #f1d9c6;
 }
@@ -703,11 +676,6 @@ body {
     outline-offset: -2px;
 }
 
-/* =========================================================
-   Kalendar: rezervacije, prekidac nacina rada, prozori
-   ========================================================= */
-
-/* Skriveni elementi ostaju skriveni i kad imaju sopstveni display */
 [hidden] {
     display: none !important;
 }
@@ -716,7 +684,6 @@ body.modal-open {
     overflow: hidden;
 }
 
-/* ----- Prekidac nacina rada ----- */
 .cal-toolbar__left {
     display: flex;
     flex-wrap: wrap;
@@ -749,7 +716,6 @@ body.modal-open {
     color: #ffffff;
 }
 
-/* ----- Poruka o gresci iznad kalendara ----- */
 .cal-message {
     margin-bottom: 12px;
     padding: 10px 14px;
@@ -760,7 +726,6 @@ body.modal-open {
     font-size: 14px;
 }
 
-/* ----- Legenda ----- */
 .cal-legend__box--reserved {
     border-color: #578057;
     border-left-width: 4px;
@@ -773,7 +738,6 @@ body.modal-open {
     background-color: #fbe9d2;
 }
 
-/* ----- Blok rezervacije u mrezi ----- */
 .cal-reservation {
     position: relative;
     z-index: 1;
@@ -840,7 +804,6 @@ body.modal-open {
     white-space: nowrap;
 }
 
-/* ----- Prozori ----- */
 .cal-modal {
     position: fixed;
     inset: 0;
@@ -898,7 +861,6 @@ body.modal-open {
     font-size: 14px;
 }
 
-/* ----- Detalji rezervacije ----- */
 .cal-detail__head {
     display: flex;
     align-items: center;
@@ -923,7 +885,6 @@ body.modal-open {
     color: #8a827c;
 }
 
-/* pre-line: svaka usluga je u svom redu */
 .cal-detail dd {
     overflow-wrap: anywhere;
     white-space: pre-line;
@@ -934,7 +895,6 @@ body.modal-open {
     color: #9a5b2b;
 }
 
-/* ----- Odobravanje zahteva ----- */
 .btn--approve {
     display: inline-block;
     padding: 10px 18px;
@@ -957,7 +917,6 @@ body.modal-open {
     cursor: wait;
 }
 
-/* Polje za konacnu cenu (samo za usluge "Na upit") */
 .cal-approve {
     margin-bottom: 4px;
     padding: 14px 14px 2px;
@@ -966,7 +925,6 @@ body.modal-open {
     background-color: #fdf6ef;
 }
 
-/* Objasnjenje pre uklanjanja zahteva */
 .cal-confirm-text {
     margin-bottom: 14px;
     padding: 10px 12px;
@@ -976,7 +934,6 @@ body.modal-open {
     font-size: 13px;
 }
 
-/* ----- Otkazivanje ----- */
 .cal-cancel {
     margin-bottom: 14px;
 }

@@ -9,6 +9,7 @@ use App\Services\AvailabilityService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class BookingFlowTest extends TestCase
@@ -18,6 +19,8 @@ class BookingFlowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Mail::fake();
 
         config([
             'salon.opening_time' => '09:00',
@@ -305,6 +308,7 @@ class BookingFlowTest extends TestCase
 
         $service = $this->makeService(60);
 
+        // Isti broj (u drugom zapisu), ali drugi mejl
         $response = $this
             ->withSession(['cart' => [$service->id => []]])
             ->postJson('/zakazivanje', $this->validPayload(['email' => 'druga@example.com']));
@@ -321,6 +325,7 @@ class BookingFlowTest extends TestCase
             ->postJson('/zakazivanje', $this->validPayload())
             ->assertOk();
 
+        // Nedelju dana kasnije zahtev je i dalje na cekanju i drzi termine
         $this->travelTo(Carbon::create(2026, 10, 19, 11, 0, 0));
 
         $freeStarts = app(AvailabilityService::class)->getFreeStartTimes('2026-10-20', 2);

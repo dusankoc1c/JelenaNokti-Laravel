@@ -16,8 +16,10 @@
     @vite(['resources/css/client.css', 'resources/js/landing.js'])
 </head>
 <body>
-@yield('content')
+<a href="#sadrzaj" class="skip-link">Preskoči na sadržaj</a>
+<div class="scroll-progress" aria-hidden="true"></div>
 
+@yield('content')
 
 @include('partials.cart-widget')
 </body>

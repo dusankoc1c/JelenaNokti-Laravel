@@ -6,13 +6,13 @@
 
     @include('partials.site-header')
 
-    <main class="cart-page">
+    <main class="cart-page" id="sadrzaj">
         <div class="container">
             <div class="booking-done">
                 <div class="booking-done__icon" aria-hidden="true">
                     <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M5 13l4 4L19 7"/>
+                        <path class="booking-done__check" pathLength="1" d="M5 13l4 4L19 7"/>
                     </svg>
                 </div>
 
@@ -23,7 +23,6 @@
                     <strong>{{ $reservation->email }}</strong>.
                 </p>
 
-                {{-- Isti izgled kao pregled u korpi --}}
                 <div class="cart-summary booking-done__card">
                     <dl class="cart-summary__rows">
                         <div>

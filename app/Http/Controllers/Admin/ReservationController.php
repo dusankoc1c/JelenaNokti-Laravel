@@ -5,13 +5,18 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ManualReservationRequest;
 use App\Models\Reservation;
+use App\Services\ReservationNotifier;
 use App\Services\ReservationService;
 use Illuminate\Http\Request;
 
 class ReservationController extends Controller
 {
-    public function __construct(private ReservationService $reservationService) {}
+    public function __construct(
+        private ReservationService $reservationService,
+        private ReservationNotifier $reservationNotifier
+    ) {}
 
+    // Rucno upisivanje termina (klijent zove telefonom ili dolazi uzivo)
     public function store(ManualReservationRequest $request)
     {
         $this->reservationService->createManual($request->validated());
@@ -22,6 +27,7 @@ class ReservationController extends Controller
         ]);
     }
 
+    // Odobravanje zahteva na cekanju. Cena je opciona (bez nje "Na upit" ostaje "Na upit").
     public function approve(Request $request, Reservation $reservation)
     {
         $data = $request->validate([
@@ -38,7 +44,10 @@ class ReservationController extends Controller
             $price = $data['price'];
         }
 
-        $this->reservationService->approve($reservation, $price);
+        $approved = $this->reservationService->approve($reservation, $price);
+
+        // Mejl klijentu (ako slanje ne uspe, odobravanje ostaje na snazi, a greska ide u log)
+        $this->reservationNotifier->notifyClientAboutApproval($approved);
 
         return response()->json([
             'status' => 'ok',
@@ -57,6 +66,7 @@ class ReservationController extends Controller
         ]);
     }
 
+    // Otkazivanje rezervacije (potvrdjene, a po potrebi i one na cekanju)
     public function cancel(Request $request, Reservation $reservation)
     {
         $data = $request->validate([

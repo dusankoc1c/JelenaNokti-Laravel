@@ -8,6 +8,7 @@ use App\Services\AvailabilityService;
 use App\Services\CalendarService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class ReservationApprovalTest extends TestCase
@@ -17,6 +18,8 @@ class ReservationApprovalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Mail::fake();
 
         config([
             'salon.opening_time' => '09:00',
@@ -83,15 +86,15 @@ class ReservationApprovalTest extends TestCase
         $this->assertDatabaseCount('reservation_slots', 2);
     }
 
-    public function test_usluga_na_upit_trazi_cenu_pri_odobravanju(): void
+    public function test_usluga_na_upit_moze_da_se_odobri_bez_cene(): void
     {
         $reservation = $this->makePendingReservation(null);
 
         $response = $this->postJson('/admin/reservations/' . $reservation->id . '/approve', ['price' => null]);
 
-        $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['price']);
-        $this->assertSame('pending', $reservation->fresh()->status);
+        $response->assertOk();
+        $this->assertSame('confirmed', $reservation->fresh()->status);
+        $this->assertNull($reservation->fresh()->price);
     }
 
     public function test_usluga_na_upit_se_odobrava_sa_cenom(): void

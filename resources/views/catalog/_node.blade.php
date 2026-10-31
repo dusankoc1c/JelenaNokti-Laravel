@@ -31,7 +31,6 @@
                                 <span class="service-card__options-label">{{ $group->name }}</span>
                                 @foreach ($group->options as $option)
                                     @php
-                                        // Doplata se prikazuje samo ako usluga ima cenu
                                         $deltaText = '';
 
                                         if ($service->price !== null && (float) $option->price_delta > 0) {

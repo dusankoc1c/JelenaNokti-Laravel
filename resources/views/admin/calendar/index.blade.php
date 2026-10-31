@@ -80,7 +80,6 @@
          data-csrf="{{ csrf_token() }}"
          data-slot-minutes="{{ $slotMinutes }}"
          data-error="{{ __('messages.calendar_generic_error') }}"
-         data-price-required="{{ __('messages.reservation_final_price_required') }}"
          data-hint-block="Klikni na termin da ga zatvoriš ili otvoriš. Na računaru možeš i da prevučeš mišem preko više termina."
          data-hint-reserve="Klikni na slobodan termin (ili prevuci preko više njih) da upišeš rezervaciju. Klik na postojeću rezervaciju otvara detalje, odobravanje i otkazivanje.">
 
@@ -289,9 +288,9 @@
             {{-- Samo za zahteve sa uslugom "Na upit": admin upisuje cenu pre odobravanja --}}
             <div class="cal-approve" id="approve-area" hidden>
                 <div class="form-group">
-                    <label for="approve-price">Konačna cena u RSD</label>
+                    <label for="approve-price">Konačna cena u RSD (nije obavezna)</label>
                     <input type="number" id="approve-price" min="0" step="1" inputmode="numeric">
-                    <p class="form-hint">Cena nije određena unapred. Upiši iznos koji klijent plaća.</p>
+                    <p class="form-hint">Cena nije određena unapred. Ako ostaviš prazno, ostaje „Na upit".</p>
                 </div>
             </div>
 
@@ -341,7 +340,6 @@
             var csrfToken = calendar.getAttribute('data-csrf');
             var slotMinutes = parseInt(calendar.getAttribute('data-slot-minutes'), 10);
             var errorText = calendar.getAttribute('data-error');
-            var priceRequiredText = calendar.getAttribute('data-price-required');
             var hintBlock = calendar.getAttribute('data-hint-block');
             var hintReserve = calendar.getAttribute('data-hint-reserve');
 
@@ -738,12 +736,6 @@
                 var price = approvePrice.value;
 
                 detailError.textContent = '';
-
-                if (currentNeedsPrice && price === '') {
-                    detailError.textContent = priceRequiredText;
-                    approvePrice.focus();
-                    return;
-                }
 
                 approveButton.disabled = true;
 

@@ -58,7 +58,6 @@ return [
     'reservation_approved' => 'Rezervacija je potvrđena.',
     'reservation_rejected' => 'Zahtev je uklonjen.',
     'reservation_not_pending' => 'Ovaj zahtev je već obrađen.',
-    'reservation_final_price_required' => 'Upišite konačnu cenu pre odobravanja.',
     'reservation_name_required' => 'Ime je obavezno.',
     'reservation_email_invalid' => 'Email nije ispravan.',
     'reservation_price_invalid' => 'Cena mora biti broj, 0 ili veća.',

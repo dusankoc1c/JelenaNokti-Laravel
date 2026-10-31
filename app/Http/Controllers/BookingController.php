@@ -6,6 +6,7 @@ use App\Http\Requests\StoreBookingRequest;
 use App\Models\Reservation;
 use App\Services\CalendarService;
 use App\Services\CartService;
+use App\Services\ReservationNotifier;
 use App\Services\ReservationService;
 use App\Services\TurnstileService;
 use Carbon\Carbon;
@@ -19,15 +20,18 @@ class BookingController extends Controller
 
     public function __construct(
         private ReservationService $reservationService,
+        private ReservationNotifier $reservationNotifier,
         private CartService $cartService,
         private TurnstileService $turnstileService,
         private CalendarService $calendarService
     ) {}
 
+    // Slanje zahteva (JSON poziv iz stranice korpe)
     public function store(StoreBookingRequest $request)
     {
         $data = $request->validated();
 
+        // Zamka za botove: ljudi ne vide ovo polje. Botu odgovaramo "uspesno" da ne nauci sta ga odaje.
         if ($request->filled('website')) {
             return response()->json(['redirect' => route('landing')]);
         }
@@ -46,12 +50,17 @@ class BookingController extends Controller
 
         $reservation = $this->reservationService->createFromCart($data);
 
+        // Zahtev je poslat: korpa se prazni, a stranica "Zahtev je primljen" cita ID iz sesije
         $this->cartService->clear();
         session()->put('last_reservation_id', $reservation->id);
+
+        // Mejl adminu (ako slanje ne uspe, zahtev ostaje upisan, a greska ide u log)
+        $this->reservationNotifier->notifyAdminAboutNewRequest($reservation);
 
         return response()->json(['redirect' => route('booking.done')]);
     }
 
+    // Stranica "Zahtev je primljen"
     public function done()
     {
         $reservationId = session('last_reservation_id');

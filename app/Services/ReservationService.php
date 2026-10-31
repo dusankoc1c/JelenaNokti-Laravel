@@ -18,7 +18,7 @@ class ReservationService
         private CartService $cartService
     ) {}
 
-
+    // Rucno upisivanje termina (admin): odmah je potvrdjeno
     public function createManual(array $data): Reservation
     {
         $date = $data['date'];
@@ -206,10 +206,9 @@ class ReservationService
     }
 
     // Admin odobrava zahtev na cekanju: postaje potvrdjen, a termini ostaju zauzeti.
-    // Za usluge "Na upit" konacna cena je obavezna. Za ostale je opciona (menja ukupnu cenu).
+    // Konacna cena je opciona: ako je admin ne upise, usluga "Na upit" ostaje "Na upit".
     public function approve(Reservation $reservation, $finalPrice): Reservation
     {
-        // Korak sa mejlovima: posle uspesnog odobravanja ovde ide mejl klijentu "Termin je potvrdjen"
         return DB::transaction(function () use ($reservation, $finalPrice) {
             // Ponovo se cita iz baze, da dva klika ili dva taba ne obrade isti zahtev dva puta
             $current = Reservation::whereKey($reservation->id)->lockForUpdate()->first();
@@ -224,12 +223,6 @@ class ReservationService
 
             if ($finalPrice !== null && $finalPrice !== '') {
                 $price = $finalPrice;
-            }
-
-            if ($price === null) {
-                throw ValidationException::withMessages([
-                    'price' => __('messages.reservation_final_price_required'),
-                ]);
             }
 
             $current->update([

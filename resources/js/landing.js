@@ -1,22 +1,56 @@
 (function () {
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var rootElement = document.documentElement;
+    var parallaxVisible = [];
 
-    // ===== Otkrivanje elemenata kad udju u vidljivi deo ekrana =====
+    function pad(number) {
+        if (number < 10) {
+            return '0' + number;
+        }
+
+        return String(number);
+    }
+
     function revealAll(targets) {
         for (var i = 0; i < targets.length; i++) {
             targets[i].classList.add('is-visible');
         }
     }
 
+    function setupStagger() {
+        var groups = document.querySelectorAll('[data-reveal-group]');
+        var items = null;
+        var i = 0;
+        var j = 0;
+
+        for (i = 0; i < groups.length; i++) {
+            if (groups[i].classList.contains('service-row')) {
+                continue;
+            }
+
+            items = groups[i].querySelectorAll('[data-reveal-item]');
+
+            for (j = 0; j < items.length; j++) {
+                if (items[j].style.getPropertyValue('--reveal-delay') === '') {
+                    items[j].style.setProperty('--reveal-delay', (j * 110) + 'ms');
+                }
+            }
+        }
+    }
+
     function setupReveal() {
         var targets = document.querySelectorAll('[data-reveal], [data-reveal-group]');
+        var observer = null;
+        var maskObserver = null;
+        var maskPairs = [];
+        var j = 0;
 
         if (reduceMotion || !('IntersectionObserver' in window)) {
             revealAll(targets);
             return;
         }
 
-        var observer = new IntersectionObserver(function (entries) {
+        observer = new IntersectionObserver(function (entries) {
             for (var i = 0; i < entries.length; i++) {
                 if (!entries[i].isIntersecting) {
                     continue;
@@ -25,20 +59,265 @@
                 entries[i].target.classList.add('is-visible');
                 observer.unobserve(entries[i].target);
             }
-        }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+        }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
 
-        for (var j = 0; j < targets.length; j++) {
-            observer.observe(targets[j]);
+        maskObserver = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+                if (!entries[i].isIntersecting) {
+                    continue;
+                }
+
+                for (var k = 0; k < maskPairs.length; k++) {
+                    if (maskPairs[k].parent === entries[i].target) {
+                        maskPairs[k].element.classList.add('is-visible');
+                    }
+                }
+
+                maskObserver.unobserve(entries[i].target);
+            }
+        }, { threshold: 0.1, rootMargin: '0px 0px -8% 0px' });
+
+        for (j = 0; j < targets.length; j++) {
+            if (targets[j].getAttribute('data-reveal') === 'mask' && targets[j].parentElement !== null) {
+                maskPairs.push({ element: targets[j], parent: targets[j].parentElement });
+                maskObserver.observe(targets[j].parentElement);
+            } else {
+                observer.observe(targets[j]);
+            }
         }
     }
 
-    // ===== Nasi radovi: dugmad levo/desno, jedna slika po kliku =====
+    function updateParallax() {
+        var viewportHeight = window.innerHeight;
+        var element = null;
+        var rect = null;
+        var speed = 0;
+        var offset = 0;
+        var limit = 0;
+        var shift = 0;
+        var i = 0;
+
+        for (i = 0; i < parallaxVisible.length; i++) {
+            element = parallaxVisible[i];
+            rect = element.parentElement.getBoundingClientRect();
+            speed = parseFloat(element.getAttribute('data-parallax'));
+            offset = (rect.top + rect.height / 2) - viewportHeight / 2;
+            shift = offset * speed * -1;
+            limit = rect.height * 0.06;
+
+            if (shift > limit) {
+                shift = limit;
+            }
+
+            if (shift < -limit) {
+                shift = -limit;
+            }
+
+            element.style.setProperty('--py', shift.toFixed(1) + 'px');
+        }
+    }
+
+    function setupParallax() {
+        var targets = document.querySelectorAll('[data-parallax]');
+        var observer = null;
+        var i = 0;
+
+        if (reduceMotion || targets.length === 0 || !('IntersectionObserver' in window)) {
+            return;
+        }
+
+        observer = new IntersectionObserver(function (entries) {
+            var index = 0;
+
+            for (var k = 0; k < entries.length; k++) {
+                index = parallaxVisible.indexOf(entries[k].target);
+
+                if (entries[k].isIntersecting) {
+                    if (index === -1) {
+                        parallaxVisible.push(entries[k].target);
+                    }
+                } else if (index !== -1) {
+                    parallaxVisible.splice(index, 1);
+                }
+            }
+
+            updateParallax();
+        }, { rootMargin: '15% 0px 15% 0px' });
+
+        for (i = 0; i < targets.length; i++) {
+            observer.observe(targets[i]);
+        }
+    }
+
+    function setupScrollSpy() {
+        var links = document.querySelectorAll('.site-nav a[href*="#"]:not(.site-nav__cta)');
+        var sections = [];
+        var inView = {};
+        var observer = null;
+        var section = null;
+        var i = 0;
+
+        if (links.length === 0 || !('IntersectionObserver' in window)) {
+            return;
+        }
+
+        for (i = 0; i < links.length; i++) {
+            if (links[i].pathname !== window.location.pathname) {
+                continue;
+            }
+
+            section = document.getElementById(links[i].hash.slice(1));
+
+            if (section !== null) {
+                sections.push(section);
+            }
+        }
+
+        if (sections.length === 0) {
+            return;
+        }
+
+        function applyActive() {
+            var activeId = '';
+            var k = 0;
+
+            for (k = 0; k < sections.length; k++) {
+                if (inView[sections[k].id]) {
+                    activeId = sections[k].id;
+                }
+            }
+
+            for (k = 0; k < links.length; k++) {
+                if (activeId !== '' && links[k].hash === '#' + activeId) {
+                    links[k].classList.add('is-active');
+                } else {
+                    links[k].classList.remove('is-active');
+                }
+            }
+        }
+
+        observer = new IntersectionObserver(function (entries) {
+            for (var n = 0; n < entries.length; n++) {
+                inView[entries[n].target.id] = entries[n].isIntersecting;
+            }
+
+            applyActive();
+        }, { rootMargin: '-42% 0px -52% 0px' });
+
+        for (i = 0; i < sections.length; i++) {
+            observer.observe(sections[i]);
+        }
+    }
+
+    function setupMenu() {
+        var header = document.getElementById('site-header');
+        var toggle = document.getElementById('site-menu-toggle');
+        var nav = document.getElementById('site-nav');
+
+        if (header === null || toggle === null || nav === null) {
+            return;
+        }
+
+        function isOpen() {
+            return header.classList.contains('is-menu-open');
+        }
+
+        function setOpen(shouldOpen) {
+            if (shouldOpen) {
+                header.classList.add('is-menu-open');
+                toggle.setAttribute('aria-expanded', 'true');
+                toggle.setAttribute('aria-label', 'Zatvori meni');
+            } else {
+                header.classList.remove('is-menu-open');
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.setAttribute('aria-label', 'Otvori meni');
+            }
+        }
+
+        toggle.addEventListener('click', function () {
+            setOpen(!isOpen());
+        });
+
+        nav.addEventListener('click', function (event) {
+            if (event.target.closest('a') !== null) {
+                setOpen(false);
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            if (isOpen() && !header.contains(event.target)) {
+                setOpen(false);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && isOpen()) {
+                setOpen(false);
+                toggle.focus();
+            }
+        });
+
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 760) {
+                setOpen(false);
+            }
+        });
+    }
+
+    function setupScroll() {
+        var header = document.getElementById('site-header');
+        var isTicking = false;
+
+        function update() {
+            var scrollTop = window.pageYOffset || rootElement.scrollTop;
+            var maxScroll = rootElement.scrollHeight - window.innerHeight;
+            var ratio = 0;
+
+            if (maxScroll > 0) {
+                ratio = scrollTop / maxScroll;
+            }
+
+            if (ratio > 1) {
+                ratio = 1;
+            }
+
+            rootElement.style.setProperty('--scroll', ratio.toFixed(4));
+
+            if (header !== null) {
+                if (scrollTop > 8) {
+                    header.classList.add('is-scrolled');
+                } else {
+                    header.classList.remove('is-scrolled');
+                }
+            }
+
+            updateParallax();
+            isTicking = false;
+        }
+
+        function requestUpdate() {
+            if (isTicking) {
+                return;
+            }
+
+            isTicking = true;
+            window.requestAnimationFrame(update);
+        }
+
+        window.addEventListener('scroll', requestUpdate, { passive: true });
+        window.addEventListener('resize', requestUpdate);
+        update();
+    }
+
     function setupWorksCarousel() {
         var track = document.getElementById('works-track');
         var previousButton = document.getElementById('works-prev');
         var nextButton = document.getElementById('works-next');
+        var counter = document.getElementById('works-counter');
+        var progress = document.getElementById('works-progress');
         var items = [];
         var isUpdateScheduled = false;
+        var drag = { isDown: false, moved: false, startX: 0, startScroll: 0 };
 
         if (track === null || previousButton === null || nextButton === null) {
             return;
@@ -46,7 +325,6 @@
 
         items = track.querySelectorAll('.works__item');
 
-        // Razmak izmedju pocetaka dve susedne slike (sirina slike minus preklop)
         function getStep() {
             if (items.length < 2) {
                 return track.clientWidth;
@@ -80,9 +358,44 @@
 
         function updateButtons() {
             var maxScroll = track.scrollWidth - track.clientWidth;
+            var index = getCurrentIndex();
+            var ratio = 0;
 
             previousButton.disabled = track.scrollLeft <= 4;
             nextButton.disabled = track.scrollLeft >= maxScroll - 4;
+
+            if (maxScroll > 0) {
+                ratio = track.scrollLeft / maxScroll;
+
+                if (track.scrollLeft >= maxScroll - 4) {
+                    index = items.length - 1;
+                }
+            }
+
+            if (index > items.length - 1) {
+                index = items.length - 1;
+            }
+
+            if (counter !== null) {
+                counter.textContent = pad(index + 1) + ' / ' + pad(items.length);
+            }
+
+            if (progress !== null) {
+                progress.style.transform = 'scaleX(' + (0.12 + ratio * 0.88).toFixed(3) + ')';
+            }
+        }
+
+        function endDrag() {
+            if (!drag.isDown) {
+                return;
+            }
+
+            drag.isDown = false;
+
+            if (drag.moved) {
+                track.classList.remove('is-dragging');
+                goToIndex(getCurrentIndex());
+            }
         }
 
         previousButton.addEventListener('click', function () {
@@ -92,6 +405,51 @@
         nextButton.addEventListener('click', function () {
             goToIndex(getCurrentIndex() + 1);
         });
+
+        track.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                goToIndex(getCurrentIndex() + 1);
+            }
+
+            if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                goToIndex(getCurrentIndex() - 1);
+            }
+        });
+
+        track.addEventListener('pointerdown', function (event) {
+            if (event.pointerType !== 'mouse' || event.button !== 0) {
+                return;
+            }
+
+            drag.isDown = true;
+            drag.moved = false;
+            drag.startX = event.clientX;
+            drag.startScroll = track.scrollLeft;
+        });
+
+        window.addEventListener('pointermove', function (event) {
+            var distance = 0;
+
+            if (!drag.isDown) {
+                return;
+            }
+
+            distance = event.clientX - drag.startX;
+
+            if (!drag.moved && Math.abs(distance) > 4) {
+                drag.moved = true;
+                track.classList.add('is-dragging');
+            }
+
+            if (drag.moved) {
+                track.scrollLeft = drag.startScroll - distance;
+            }
+        });
+
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
 
         track.addEventListener('scroll', function () {
             if (isUpdateScheduled) {
@@ -110,7 +468,6 @@
         updateButtons();
     }
 
-    // ===== Korpa: dugme "Rezervisi", dropdown opcija, pop-up i ikonica korpe =====
     function setupCart() {
         var widget = document.getElementById('cart-widget');
         var fab = document.getElementById('cart-fab');
@@ -126,7 +483,6 @@
         var genericError = '';
         var toastTimer = null;
 
-        // Na stranici korpe nema widgeta (ni dugmadi za dodavanje)
         if (widget === null) {
             return;
         }
@@ -139,7 +495,6 @@
         stateUrl = widget.getAttribute('data-state-url');
         genericError = widget.getAttribute('data-error-message');
 
-        // ----- Ikonica korpe -----
         function updateFab(count) {
             if (count > 0) {
                 fab.classList.add('is-visible');
@@ -157,7 +512,6 @@
             fabCount.classList.add('is-bump');
         }
 
-        // ----- Pop-up "Dodali ste ... u korpu" -----
         function hideToast() {
             toast.classList.remove('is-open');
             toast.setAttribute('aria-hidden', 'true');
@@ -169,11 +523,13 @@
         }
 
         function showToast(serviceName, message) {
+            toast.classList.remove('is-open');
+            void toast.offsetWidth;
+
             toastName.textContent = serviceName;
             toast.classList.add('is-open');
             toast.setAttribute('aria-hidden', 'false');
 
-            // Citaci ekrana: prvo prazno pa tekst, da se isti tekst procita i drugi put
             announcer.textContent = '';
             window.setTimeout(function () {
                 announcer.textContent = message;
@@ -188,7 +544,6 @@
 
         toastClose.addEventListener('click', hideToast);
 
-        // ----- Slanje na server -----
         function extractError(data) {
             var key = '';
 
@@ -207,7 +562,6 @@
             return genericError;
         }
 
-        // onDone(uspeh, poruka) se zove kad server odgovori
         function addToCart(serviceId, optionIds, onDone) {
             fetch(storeUrl, {
                 method: 'POST',
@@ -241,7 +595,6 @@
             });
         }
 
-        // ----- Dropdown sa opcijama -----
         function findButtonForPanel(panel) {
             return document.querySelector('[aria-controls="' + panel.id + '"]');
         }
@@ -276,7 +629,6 @@
             }
         }
 
-        // Vraca izbor u pocetno stanje (obavezne grupe bez izbora, opcione na "Bez izbora")
         function resetPanel(panel) {
             var radios = panel.querySelectorAll('input[type="radio"]');
             var errorBox = panel.querySelector('.option-panel__error');
@@ -296,7 +648,6 @@
             }
         }
 
-        // Skuplja izabrane opcije i proverava obavezne grupe
         function collectSelection(panel) {
             var optionIds = [];
             var errorMessage = '';
@@ -345,15 +696,13 @@
             });
         }
 
-        // ----- Klikovi -----
         document.addEventListener('click', function (event) {
             var reserveButton = event.target.closest('[data-reserve]');
             var confirmButton = event.target.closest('[data-option-confirm]');
             var panel = null;
-            var isOpen = false;
+            var isPanelOpen = false;
 
             if (reserveButton !== null) {
-                // Usluga bez opcija: odmah u korpu
                 if (reserveButton.getAttribute('data-has-options') !== '1') {
                     reserveButton.disabled = true;
 
@@ -368,13 +717,12 @@
                     return;
                 }
 
-                // Usluga sa opcijama: otvori ili zatvori dropdown
                 panel = document.getElementById(reserveButton.getAttribute('aria-controls'));
-                isOpen = panel.classList.contains('is-open');
+                isPanelOpen = panel.classList.contains('is-open');
 
                 closeOtherPanels(panel);
 
-                if (isOpen) {
+                if (isPanelOpen) {
                     closePanel(panel);
                 } else {
                     openPanel(panel);
@@ -388,7 +736,6 @@
             }
         });
 
-        // Jedna obavezna grupa: dodaje se cim se izabere opcija
         document.addEventListener('change', function (event) {
             var input = event.target;
             var panel = null;
@@ -404,7 +751,6 @@
             }
         });
 
-        // Escape zatvara dropdown-e i pop-up
         document.addEventListener('keydown', function (event) {
             var openPanels = [];
 
@@ -421,7 +767,6 @@
             hideToast();
         });
 
-        // Vracanje na stranicu iz kesa browsera (dugme nazad): osvezi broj u korpi
         window.addEventListener('pageshow', function (event) {
             if (!event.persisted) {
                 return;
@@ -437,12 +782,17 @@
             }).then(function (data) {
                 updateFab(data.count);
             }).catch(function () {
-                // Ako ne uspe, ostaje stanje koje je stranica imala
+                return null;
             });
         });
     }
 
+    setupStagger();
     setupReveal();
+    setupParallax();
+    setupScrollSpy();
+    setupMenu();
+    setupScroll();
     setupWorksCarousel();
     setupCart();
 })();
