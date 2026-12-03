@@ -8,8 +8,9 @@ class CategoryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Admin middleware dodajemo kasnije na rute
-        return true;
+        // Rute su vec iza auth middleware-a; ovo je dodatna zastita
+        // ako bi neka admin ruta greskom ostala van te grupe.
+        return $this->user() !== null;
     }
 
     public function rules(): array

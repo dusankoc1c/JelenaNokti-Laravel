@@ -426,6 +426,13 @@
                     },
                     body: JSON.stringify(payload)
                 }).then(function (response) {
+                    // Istekla prijava (401) ili istekao CSRF token (419): ponovno ucitavanje
+                    // vodi na prijavu, odnosno donosi nov token
+                    if (response.status === 401 || response.status === 419) {
+                        window.location.reload();
+                        return;
+                    }
+
                     return response.json().catch(function () {
                         return {};
                     }).then(function (data) {

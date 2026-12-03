@@ -21,6 +21,9 @@ class ReservationApprovalTest extends TestCase
 
         Mail::fake();
 
+        // Sve rute u ovom testu su admin rute
+        $this->actingAsAdmin();
+
         config([
             'salon.opening_time' => '09:00',
             'salon.closing_time' => '22:00',

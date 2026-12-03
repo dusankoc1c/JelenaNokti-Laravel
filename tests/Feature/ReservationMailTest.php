@@ -150,7 +150,7 @@ class ReservationMailTest extends TestCase
         Mail::fake();
         $reservation = $this->makePendingReservation();
 
-        $this->postJson('/admin/reservations/' . $reservation->id . '/approve')->assertOk();
+        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/approve')->assertOk();
 
         Mail::assertSent(ReservationApprovedMail::class, 1);
         Mail::assertSent(ReservationApprovedMail::class, function ($mail) {
@@ -163,7 +163,7 @@ class ReservationMailTest extends TestCase
         Mail::fake();
         $reservation = $this->makePendingReservation();
 
-        $this->postJson('/admin/reservations/' . $reservation->id . '/reject')->assertOk();
+        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/reject')->assertOk();
 
         Mail::assertNothingSent();
     }
@@ -173,7 +173,7 @@ class ReservationMailTest extends TestCase
         Mail::fake();
         $reservation = $this->makePendingReservation(1500, 'marija@example.com', 'confirmed');
 
-        $this->postJson('/admin/reservations/' . $reservation->id . '/approve')->assertStatus(422);
+        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/approve')->assertStatus(422);
 
         Mail::assertNothingSent();
     }
@@ -183,7 +183,7 @@ class ReservationMailTest extends TestCase
         Mail::fake();
         $reservation = $this->makePendingReservation(1500, null);
 
-        $this->postJson('/admin/reservations/' . $reservation->id . '/approve')->assertOk();
+        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/approve')->assertOk();
 
         $this->assertSame('confirmed', $reservation->fresh()->status);
         Mail::assertNothingSent();

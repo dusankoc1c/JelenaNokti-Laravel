@@ -21,7 +21,10 @@ class AuthController extends Controller
 
         if(Auth::attempt($data)) {
             $request->session()->regenerate();
-            return redirect()->route('admin.dashboard');
+
+            // Vraca admina na stranicu koju je hteo da otvori pre prijave
+            // (npr. link iz mejla ka rezervaciji u kalendaru), inace na kontrolnu tablu
+            return redirect()->intended(route('admin.dashboard'));
         }
         return back()->withErrors([
             'username' => 'Pogrešno korisničko ime ili lozinka.',

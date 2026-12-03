@@ -12,7 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Jedini prijavljeni korisnik je admin, pa:
+        // - neprijavljen posetilac admin stranice ide na admin prijavu (ruta "login" ne postoji)
+        // - prijavljen admin koji otvori stranicu za prijavu ide na kontrolnu tablu
+        $middleware->redirectGuestsTo(fn () => route('admin.login'));
+        $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
