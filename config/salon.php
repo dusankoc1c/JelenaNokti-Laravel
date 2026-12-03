@@ -16,8 +16,5 @@ return [
     // Najvise ovoliko aktivnih zahteva sme da ima isti email ili telefon
     'max_active_per_contact' => 3,
 
-    'turnstile' => [
-        'site_key' => env('TURNSTILE_SITE_KEY'),
-        'secret' => env('TURNSTILE_SECRET'),
-    ],
+    // Turnstile kljucevi su u config/services.php (services.turnstile)
 ];

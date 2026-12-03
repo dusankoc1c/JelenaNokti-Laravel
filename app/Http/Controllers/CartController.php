@@ -5,13 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Service;
 use App\Services\AvailabilityService;
 use App\Services\CartService;
+use App\Services\TurnstileService;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
     public function __construct(
         private CartService $cartService,
-        private AvailabilityService $availabilityService
+        private AvailabilityService $availabilityService,
+        private TurnstileService $turnstileService
     ) {}
 
     public function index()
@@ -22,6 +24,8 @@ class CartController extends Controller
             'lines' => $lines,
             'summary' => $this->cartService->getSummary($lines),
             'bookableRange' => $this->availabilityService->getBookableDateRange(),
+            // null kad je Turnstile iskljucen; tada se widget i skripta ne ucitavaju
+            'turnstileSiteKey' => $this->turnstileService->siteKey(),
         ]);
     }
 

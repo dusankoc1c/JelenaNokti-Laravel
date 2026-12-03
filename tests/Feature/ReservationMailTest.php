@@ -28,6 +28,7 @@ class ReservationMailTest extends TestCase
             'salon.min_notice_hours' => 12,
             'salon.max_days_ahead' => 60,
             'salon.max_active_per_contact' => 3,
+            'services.turnstile.site_key' => null,
             'services.turnstile.secret' => null,
             'salon_contact.admin_email' => 'dk3development.info@gmail.com',
             'salon_contact.name' => 'Nails By Jeca',

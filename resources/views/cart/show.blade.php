@@ -193,8 +193,8 @@
                                     </label>
                                 </div>
 
-                                @if (config('services.turnstile.site_key'))
-                                    <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}"></div>
+                                @if ($turnstileSiteKey !== null)
+                                    <div class="cf-turnstile" data-sitekey="{{ $turnstileSiteKey }}"></div>
                                 @endif
 
                                 <p class="booking-form__error" id="booking-form-error" role="alert"></p>
@@ -238,7 +238,7 @@
 
     @include('partials.site-footer')
 
-    @if (config('services.turnstile.site_key'))
+    @if ($turnstileSiteKey !== null && count($lines) > 0)
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     @endif
 

@@ -29,6 +29,7 @@ class BookingFlowTest extends TestCase
             'salon.min_notice_hours' => 12,
             'salon.max_days_ahead' => 60,
             'salon.max_active_per_contact' => 3,
+            'services.turnstile.site_key' => null,
             'services.turnstile.secret' => null,
         ]);
 
@@ -244,7 +245,7 @@ class BookingFlowTest extends TestCase
 
     public function test_neuspela_turnstile_provera_se_odbija(): void
     {
-        config(['services.turnstile.secret' => 'test-secret']);
+        config(['services.turnstile.site_key' => 'test-site-key', 'services.turnstile.secret' => 'test-secret']);
         Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => false])]);
 
         $service = $this->makeService(60);
