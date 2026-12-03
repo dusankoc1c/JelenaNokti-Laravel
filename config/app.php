@@ -77,7 +77,9 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    // Aplikacija je na srpskom: svi tekstovi su u lang/sr. Sa 'en' bi se umesto poruka
+    // prikazivali kljucevi (npr. "messages.booking_cart_empty").
+    'locale' => env('APP_LOCALE', 'sr'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
