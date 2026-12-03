@@ -25,3 +25,10 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Lokalne baze i dump-ovi nikad ne idu u repo (sadrze licne podatke klijenata i hash lozinke)
+/salon_rezervacije
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db

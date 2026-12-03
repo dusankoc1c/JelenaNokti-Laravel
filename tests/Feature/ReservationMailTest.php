@@ -30,7 +30,7 @@ class ReservationMailTest extends TestCase
             'salon.max_active_per_contact' => 3,
             'services.turnstile.site_key' => null,
             'services.turnstile.secret' => null,
-            'salon_contact.admin_email' => 'dk3development.info@gmail.com',
+            'salon_contact.admin_email' => 'admin@example.com',
             'salon_contact.name' => 'Nails By Jeca',
             'salon_contact.address' => 'Bulevar Nemanjića 12, 18000 Niš',
             'salon_contact.phone' => '+381 64 000 0000',
@@ -111,7 +111,7 @@ class ReservationMailTest extends TestCase
 
         Mail::assertSent(NewReservationRequestMail::class, 1);
         Mail::assertSent(NewReservationRequestMail::class, function ($mail) {
-            return $mail->hasTo('dk3development.info@gmail.com');
+            return $mail->hasTo('admin@example.com');
         });
         Mail::assertNotSent(ReservationApprovedMail::class);
     }
