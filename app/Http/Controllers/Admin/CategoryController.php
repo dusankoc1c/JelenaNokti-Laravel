@@ -7,6 +7,7 @@ use App\Http\Requests\CategoryRequest;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Session\Store;
+use Illuminate\Validation\ValidationException;
 
 class CategoryController extends Controller
 {
@@ -35,7 +36,7 @@ class CategoryController extends Controller
             'is_active' => $request->boolean('is_active'),
         ]);
 
-        return redirect()->route('admin.categories.index')->with('success', __('messages.crategory_created'));
+        return redirect()->route('admin.categories.index')->with('success', __('messages.category_created'));
     }
 
     public function edit(Category $category)
