@@ -1,6 +1,10 @@
 <?php
 
 return [
+    // admin prijava
+    'auth_failed' => 'Pogrešno korisničko ime ili lozinka.',
+    'auth_throttled' => 'Previše neuspelih pokušaja prijave. Pokušaj ponovo za :minutes min.',
+
     // kategorije
     'category_created' => 'Kategorija je uspešno dodata.',
     'category_updated' => 'Kategorija je izmenjena.',
