@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#2e2a28">
     <title>@yield('title', 'Admin panel')</title>
     @vite('resources/css/admin.css')
 </head>

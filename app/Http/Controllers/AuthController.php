@@ -36,7 +36,9 @@ class AuthController extends Controller
 
         $this->ensureNotLockedOut($request, $userKey, $ipKey);
 
-        if (Auth::attempt($data)) {
+        // "Zapamti me": admin ostaje prijavljen na tom uredjaju dok se ne odjavi
+        // (promena lozinke preko AdminSeeder-a ga odjavljuje svuda)
+        if (Auth::attempt($data, $request->boolean('remember'))) {
             RateLimiter::clear($userKey);
             RateLimiter::clear($ipKey);
 
@@ -52,7 +54,7 @@ class AuthController extends Controller
 
         return back()->withErrors([
             'username' => __('messages.auth_failed'),
-        ])->onlyInput('username');
+        ])->onlyInput('username', 'remember');
     }
 
     public function logout(Request $request)
