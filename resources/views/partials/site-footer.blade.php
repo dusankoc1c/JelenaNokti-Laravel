@@ -20,6 +20,7 @@
 
     <div class="site-footer__bottom">
         <span>&copy; {{ date('Y') }} Nails By Jeca</span>
+        <a href="{{ route('privacy') }}" class="site-footer__legal">Politika privatnosti</a>
         <a href="#" class="site-footer__up">
             Na vrh
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"

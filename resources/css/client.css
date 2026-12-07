@@ -3387,3 +3387,52 @@ img {
         display: none;
     }
 }
+
+/* politika privatnosti */
+.legal {
+    position: relative;
+    max-width: 680px;
+    margin-inline: auto;
+}
+
+.legal__lead {
+    margin: 14px 0 8px;
+    font-size: 1.125rem;
+    color: var(--ink-soft);
+}
+
+.legal h2 {
+    margin: 30px 0 8px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.25rem;
+    color: var(--green-deep);
+}
+
+.legal p {
+    color: var(--ink);
+}
+
+.legal a,
+.field--consent a {
+    color: var(--green-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.legal .legal__updated {
+    margin-top: 36px;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+}
+
+.site-footer__legal {
+    color: var(--sage-soft);
+    text-decoration: none;
+}
+
+.site-footer__legal:hover,
+.site-footer__legal:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}

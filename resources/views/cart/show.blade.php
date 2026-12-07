@@ -182,7 +182,8 @@
                                 <div class="field field--consent">
                                     <label for="booking-consent">
                                         <input type="checkbox" id="booking-consent" name="consent" value="1">
-                                        <span>Slažem se da salon koristi moje podatke samo radi zakazivanja i potvrde termina.</span>
+                                        <span>Slažem se da salon koristi moje podatke samo radi zakazivanja i potvrde termina
+                                            (<a href="{{ route('privacy') }}" target="_blank" rel="noopener">politika privatnosti</a>).</span>
                                     </label>
                                     <p class="field__error" data-error-for="consent"></p>
                                 </div>

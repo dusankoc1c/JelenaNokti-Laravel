@@ -10,10 +10,12 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\PrivacyController;
 use Illuminate\Support\Facades\Route;
 
 // client side
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::get('/politika-privatnosti', PrivacyController::class)->name('privacy');
 
 // client - korpa
 Route::get('/korpa', [CartController::class, 'index'])->name('cart.index');
