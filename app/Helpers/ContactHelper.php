@@ -65,4 +65,46 @@ class ContactHelper
     {
         return preg_match('/^[a-z0-9._]{1,30}$/', $value) === 1;
     }
+
+    // Dugmad za admina: otvaraju razgovor sa klijentom u aplikaciji koju je klijent izabrao.
+    // Linkovi se prave samo od proverenih vrednosti (broj u formatu +381..., Instagram ime [a-z0-9._]).
+    // Vraca listu ['label' => ..., 'url' => ..., 'kind' => ...]; prva stavka je glavni kanal.
+    public static function adminLinks(?string $method, ?string $value, ?string $phone = null): array
+    {
+        $links = [];
+        $callNumber = null;
+
+        if ($method !== null && $value !== null && in_array($method, ['whatsapp', 'viber', 'sms'], true) && self::isValidPhone($value)) {
+            $digits = substr($value, 1);
+
+            if ($method === 'whatsapp') {
+                $links[] = ['label' => 'WhatsApp', 'url' => 'https://wa.me/' . $digits, 'kind' => 'whatsapp'];
+            } elseif ($method === 'viber') {
+                $links[] = ['label' => 'Viber', 'url' => 'viber://chat?number=%2B' . $digits, 'kind' => 'viber'];
+            } else {
+                $links[] = ['label' => 'SMS', 'url' => 'sms:' . $value, 'kind' => 'sms'];
+            }
+
+            $callNumber = $value;
+        }
+
+        if ($method === 'instagram' && $value !== null && self::isValidInstagram($value)) {
+            $links[] = ['label' => 'Instagram', 'url' => 'https://www.instagram.com/' . $value . '/', 'kind' => 'instagram'];
+        }
+
+        // Rucno upisane rezervacije imaju samo telefon (slobodan tekst), pa se prvo normalizuje
+        if ($callNumber === null && $phone !== null && trim($phone) !== '') {
+            $normalized = self::normalizePhone($phone);
+
+            if (self::isValidPhone($normalized)) {
+                $callNumber = $normalized;
+            }
+        }
+
+        if ($callNumber !== null) {
+            $links[] = ['label' => 'Pozovi', 'url' => 'tel:' . $callNumber, 'kind' => 'call'];
+        }
+
+        return $links;
+    }
 }
