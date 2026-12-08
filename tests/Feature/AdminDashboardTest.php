@@ -29,7 +29,7 @@ class AdminDashboardTest extends TestCase
         $this->travelTo(Carbon::create(2026, 10, 14, 10, 0, 0));
     }
 
-    private function makeReservation(array $overrides = [], array $items = null): Reservation
+    private function makeReservation(array $overrides = [], ?array $items = null): Reservation
     {
         $reservation = Reservation::create(array_merge([
             'name' => 'Marija Jovanovic',
