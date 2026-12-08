@@ -136,6 +136,8 @@ class AdminDashboardService
             'contact_links' => ContactHelper::adminLinks($reservation->contact_method, $reservation->contact_value, $reservation->phone),
             'is_client' => $isClient,
             'is_past' => $startsAt->lt(Carbon::now()),
+            // Klijent moze da dobije mejl o odbijanju ili otkazivanju
+            'can_notify' => app(ReservationNotifier::class)->canNotifyAboutChange($reservation),
             'received_label' => $this->receivedLabel($reservation, $isClient),
             'calendar_url' => route('admin.calendar', ['reservation' => $reservation->id]),
         ];

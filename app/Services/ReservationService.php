@@ -235,10 +235,10 @@ class ReservationService
     }
 
     // Admin uklanja zahtev na cekanju: termini se oslobadjaju, a zapis ostaje u bazi kao odbijen.
-    // Klijentu se nista ne salje (admin mu se javlja sam, ako treba).
-    public function reject(Reservation $reservation): Reservation
+    // Poruka (nije obavezna) se cuva i salje klijentu u mejlu, ako admin to izabere.
+    public function reject(Reservation $reservation, ?string $reason = null): Reservation
     {
-        return DB::transaction(function () use ($reservation) {
+        return DB::transaction(function () use ($reservation, $reason) {
             $current = Reservation::whereKey($reservation->id)->lockForUpdate()->first();
 
             if ($current === null || $current->status !== Reservation::STATUS_PENDING) {
@@ -251,6 +251,7 @@ class ReservationService
                 'status' => Reservation::STATUS_REJECTED,
                 'cancelled_by' => 'admin',
                 'cancelled_at' => now(),
+                'cancel_reason' => $reason,
             ]);
 
             // Brisanje redova oslobadja termine
@@ -261,16 +262,19 @@ class ReservationService
     }
 
     // Otkazivanje (admin ili klijent). Rezervacija ostaje u bazi, a termini se oslobadjaju.
-    public function cancel(Reservation $reservation, string $cancelledBy, ?string $reason): void
+    public function cancel(Reservation $reservation, string $cancelledBy, ?string $reason): Reservation
     {
-        if (!in_array($reservation->status, Reservation::ACTIVE_STATUSES, true)) {
-            throw ValidationException::withMessages([
-                'reservation' => __('messages.reservation_not_active'),
-            ]);
-        }
+        return DB::transaction(function () use ($reservation, $cancelledBy, $reason) {
+            // Ponovo se cita iz baze (zakljucano), da se otkazivanje i odobravanje ne preklope
+            $current = Reservation::whereKey($reservation->id)->lockForUpdate()->first();
 
-        DB::transaction(function () use ($reservation, $cancelledBy, $reason) {
-            $reservation->update([
+            if ($current === null || !in_array($current->status, Reservation::ACTIVE_STATUSES, true)) {
+                throw ValidationException::withMessages([
+                    'reservation' => __('messages.reservation_not_active'),
+                ]);
+            }
+
+            $current->update([
                 'status' => Reservation::STATUS_CANCELLED,
                 'cancelled_by' => $cancelledBy,
                 'cancelled_at' => now(),
@@ -278,7 +282,9 @@ class ReservationService
             ]);
 
             // Brisanje redova oslobadja termine
-            ReservationSlot::where('reservation_id', $reservation->id)->delete();
+            ReservationSlot::where('reservation_id', $current->id)->delete();
+
+            return $current;
         });
     }
 

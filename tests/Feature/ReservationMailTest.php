@@ -159,12 +159,12 @@ class ReservationMailTest extends TestCase
         });
     }
 
-    public function test_odbijanje_ne_salje_nikakav_mejl(): void
+    public function test_odbijanje_bez_obavestenja_ne_salje_mejl(): void
     {
         Mail::fake();
         $reservation = $this->makePendingReservation();
 
-        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/reject')->assertOk();
+        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/reject', ['notify' => false])->assertOk();
 
         Mail::assertNothingSent();
     }

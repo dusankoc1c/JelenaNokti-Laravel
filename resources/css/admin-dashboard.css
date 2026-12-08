@@ -1923,3 +1923,63 @@ details[open] .appt__chevron {
         animation: none;
     }
 }
+
+/* ----- Poruka klijentu pri odbijanju i otkazivanju ----- */
+
+.req__confirm .msg-label,
+.appt__cancel .msg-label {
+    display: block;
+    margin-bottom: 6px;
+    color: #4a4540;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.msg-input {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d9d1cb;
+    border-radius: 10px;
+    background-color: #ffffff;
+    color: #2e2a28;
+    font: inherit;
+    font-size: 16px;
+    resize: vertical;
+}
+
+.msg-input:focus {
+    outline: none;
+    border-color: #c98a5e;
+    box-shadow: 0 0 0 3px rgba(201, 138, 94, 0.18);
+}
+
+.req__confirm .notify-check,
+.appt__cancel .notify-check,
+.cal-cancel .notify-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 0 0;
+    color: #4a4540;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.notify-check input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: #2f6b3a;
+}
+
+.cal-cancel .notify-check {
+    margin-bottom: 12px;
+    font-weight: 500;
+}
+
+.cal-cancel .notify-check[hidden] {
+    display: none;
+}

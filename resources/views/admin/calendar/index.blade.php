@@ -294,13 +294,29 @@
                 </div>
             </div>
 
-            <p class="cal-confirm-text" id="remove-text" hidden>
-                Zahtev će biti uklonjen, a termin ponovo slobodan. Klijentu se ništa ne šalje.
-            </p>
+            {{-- Odbijanje zahteva: poruka klijentu i izbor da li ide mejl --}}
+            <div class="cal-cancel" id="remove-area" hidden>
+                <div id="remove-message">
+                    <label for="remove-reason">Poruka klijentu (nije obavezna)</label>
+                    <textarea id="remove-reason" rows="2" maxlength="500"
+                              placeholder="npr. Taj dan je popunjen, slobodno je u petak posle 16h."></textarea>
+                    <label class="notify-check">
+                        <input type="checkbox" id="remove-notify" checked>
+                        <span>Pošalji klijentu mejl da termin nije potvrđen</span>
+                    </label>
+                </div>
+                <p class="cal-confirm-text" id="remove-text"></p>
+            </div>
 
+            {{-- Otkazivanje: poruka klijentu (ili beleska, ako klijent nema email) --}}
             <div class="cal-cancel" id="cancel-area" hidden>
-                <label for="cancel-reason">Razlog otkazivanja (nije obavezan)</label>
+                <label for="cancel-reason" id="cancel-reason-label">Poruka klijentu (nije obavezna)</label>
                 <textarea id="cancel-reason" rows="2" maxlength="500"></textarea>
+                <label class="notify-check" id="cancel-notify-row">
+                    <input type="checkbox" id="cancel-notify" checked>
+                    <span>Pošalji klijentu mejl o otkazivanju</span>
+                </label>
+                <p class="cal-confirm-text" id="cancel-text"></p>
             </div>
 
             <p class="error-message" id="detail-error" role="alert"></p>
@@ -369,7 +385,16 @@
             var approveArea = document.getElementById('approve-area');
             var approvePrice = document.getElementById('approve-price');
             var approveButton = document.getElementById('approve-button');
+            var removeArea = document.getElementById('remove-area');
+            var removeMessage = document.getElementById('remove-message');
+            var removeReason = document.getElementById('remove-reason');
+            var removeNotify = document.getElementById('remove-notify');
             var removeText = document.getElementById('remove-text');
+            var cancelReasonLabel = document.getElementById('cancel-reason-label');
+            var cancelNotifyRow = document.getElementById('cancel-notify-row');
+            var cancelNotify = document.getElementById('cancel-notify');
+            var cancelText = document.getElementById('cancel-text');
+            var currentCanNotify = false;
             var removeStart = document.getElementById('remove-start');
             var removeConfirm = document.getElementById('remove-confirm');
             var cancelArea = document.getElementById('cancel-area');
@@ -686,6 +711,7 @@
 
                 currentReservationId = reservation.id;
                 currentNeedsPrice = (isPending && reservation.needs_price === true);
+                currentCanNotify = (reservation.can_notify === true);
 
                 document.getElementById('detail-name').textContent = reservation.name;
                 document.getElementById('detail-when').textContent = reservation.when;
@@ -724,13 +750,28 @@
                 removeStart.hidden = !isPending;
                 removeConfirm.hidden = true;
                 removeConfirm.disabled = false;
-                removeText.hidden = true;
+                removeArea.hidden = true;
+                removeReason.value = '';
+                removeNotify.checked = true;
+                removeMessage.hidden = !currentCanNotify;
+                removeText.textContent = currentCanNotify
+                    ? 'Termin postaje ponovo slobodan.'
+                    : 'Zahtev će biti uklonjen, a termin ponovo slobodan. Termin je prošao, pa klijent ne dobija mejl.';
 
                 cancelStart.hidden = isPending;
                 cancelConfirm.hidden = true;
                 cancelConfirm.disabled = false;
                 cancelArea.hidden = true;
                 cancelReason.value = '';
+                cancelNotify.checked = true;
+                cancelNotifyRow.hidden = !currentCanNotify;
+                cancelReasonLabel.textContent = currentCanNotify
+                    ? 'Poruka klijentu (nije obavezna)'
+                    : 'Razlog otkazivanja (samo za tebe, nije obavezan)';
+                cancelReason.placeholder = currentCanNotify ? 'npr. Razbolela sam se, javiću se za novi termin.' : '';
+                cancelText.textContent = currentCanNotify
+                    ? 'Termin postaje slobodan.'
+                    : 'Termin postaje slobodan. Klijent nema email, pa mu se javi sama.';
 
                 detailError.textContent = '';
 
@@ -757,9 +798,16 @@
                 });
             });
 
+            // Stranica se posle akcije osvezava, pa se neuspelo slanje mejla javlja pre toga
+            function warnIfMailFailed(data) {
+                if (data && data.mail_sent === false && data.message) {
+                    window.alert(data.message);
+                }
+            }
+
             // Uklanjanje zahteva (u dva koraka, da se ne ukloni greskom)
             removeStart.addEventListener('click', function () {
-                removeText.hidden = false;
+                removeArea.hidden = false;
                 removeStart.hidden = true;
                 removeConfirm.hidden = false;
                 approveButton.hidden = true;
@@ -772,8 +820,12 @@
                 detailError.textContent = '';
                 removeConfirm.disabled = true;
 
-                sendJson(url, {}, function (isSuccess, data) {
+                sendJson(url, {
+                    reason: removeReason.value.trim() === '' ? null : removeReason.value.trim(),
+                    notify: currentCanNotify && removeNotify.checked
+                }, function (isSuccess, data) {
                     if (isSuccess) {
+                        warnIfMailFailed(data);
                         window.location.reload();
                         return;
                     }
@@ -797,8 +849,12 @@
                 detailError.textContent = '';
                 cancelConfirm.disabled = true;
 
-                sendJson(url, { reason: cancelReason.value }, function (isSuccess, data) {
+                sendJson(url, {
+                    reason: cancelReason.value.trim() === '' ? null : cancelReason.value.trim(),
+                    notify: currentCanNotify && cancelNotify.checked
+                }, function (isSuccess, data) {
                     if (isSuccess) {
+                        warnIfMailFailed(data);
                         window.location.reload();
                         return;
                     }

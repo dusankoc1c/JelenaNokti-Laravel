@@ -146,9 +146,20 @@
                             </div>
 
                             <div class="req__confirm" data-panel="reject" hidden>
-                                <p>Zahtev će biti uklonjen, a termin ponovo slobodan. Klijentu se ništa ne šalje automatski, pa se javi ako treba.</p>
+                                @if ($request['can_notify'])
+                                    <label class="msg-label" for="reject-reason-{{ $request['id'] }}">Poruka klijentu (nije obavezna)</label>
+                                    <textarea class="msg-input" id="reject-reason-{{ $request['id'] }}" rows="2" maxlength="500" data-reason
+                                              placeholder="npr. Taj dan je popunjen, slobodno je u petak posle 16h."></textarea>
+                                    <label class="notify-check">
+                                        <input type="checkbox" data-notify checked>
+                                        <span>Pošalji klijentu mejl da termin nije potvrđen</span>
+                                    </label>
+                                    <p class="req__hint">Termin postaje ponovo slobodan.</p>
+                                @else
+                                    <p>Zahtev će biti uklonjen. Termin je već prošao, pa klijent ne dobija mejl.</p>
+                                @endif
                                 <div class="req__actions req__actions--even">
-                                    <button type="button" class="btn btn--danger-solid" data-action="reject">Da, ukloni</button>
+                                    <button type="button" class="btn btn--danger-solid" data-action="reject">{{ $request['is_past'] ? 'Da, ukloni' : 'Da, odbij' }}</button>
                                     <button type="button" class="btn btn--ghost" data-action="back">Nazad</button>
                                 </div>
                             </div>
@@ -247,9 +258,20 @@
                                                             </div>
 
                                                             <div class="appt__cancel" data-panel="cancel" hidden>
-                                                                <label for="cancel-reason-{{ $appointment['id'] }}">Razlog otkazivanja (nije obavezan)</label>
-                                                                <textarea id="cancel-reason-{{ $appointment['id'] }}" rows="2" maxlength="500" data-reason></textarea>
-                                                                <p class="req__hint">Termin postaje slobodan. Klijentu se ništa ne šalje automatski, pa se javi.</p>
+                                                                @if ($appointment['can_notify'])
+                                                                    <label class="msg-label" for="cancel-reason-{{ $appointment['id'] }}">Poruka klijentu (nije obavezna)</label>
+                                                                    <textarea class="msg-input" id="cancel-reason-{{ $appointment['id'] }}" rows="2" maxlength="500" data-reason
+                                                                              placeholder="npr. Razbolela sam se, javiću se za novi termin."></textarea>
+                                                                    <label class="notify-check">
+                                                                        <input type="checkbox" data-notify checked>
+                                                                        <span>Pošalji klijentu mejl o otkazivanju</span>
+                                                                    </label>
+                                                                    <p class="req__hint">Termin postaje slobodan.</p>
+                                                                @else
+                                                                    <label class="msg-label" for="cancel-reason-{{ $appointment['id'] }}">Razlog otkazivanja (samo za tebe, nije obavezan)</label>
+                                                                    <textarea class="msg-input" id="cancel-reason-{{ $appointment['id'] }}" rows="2" maxlength="500" data-reason></textarea>
+                                                                    <p class="req__hint">Termin postaje slobodan. Klijent nema email, pa mu se javi sama.</p>
+                                                                @endif
                                                                 <div class="req__actions req__actions--even">
                                                                     <button type="button" class="btn btn--danger-solid" data-action="cancel">Potvrdi otkazivanje</button>
                                                                     <button type="button" class="btn btn--ghost" data-action="back">Nazad</button>

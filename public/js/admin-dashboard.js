@@ -73,7 +73,7 @@
         return genericError;
     }
 
-    function showToast(text) {
+    function showToast(text, duration) {
         toast.textContent = text;
         toast.hidden = false;
 
@@ -83,7 +83,7 @@
 
         toastTimer = window.setTimeout(function () {
             toast.hidden = true;
-        }, 4000);
+        }, duration || 4000);
     }
 
     function showError(item, text) {
@@ -112,7 +112,9 @@
         showError(item, '');
 
         if (target !== null && name !== 'main') {
-            var focusable = target.querySelector('textarea, button');
+            // Na telefonu se ne fokusira polje za tekst, da tastatura ne iskoci sama
+            var selector = window.matchMedia('(pointer: fine)').matches ? 'textarea, button' : 'button';
+            var focusable = target.querySelector(selector);
 
             if (focusable !== null) {
                 focusable.focus();
@@ -276,12 +278,27 @@
         });
     }
 
+    // Poruka klijentu i izbor "Posalji klijentu mejl" iz otvorenog dela kartice
+    function messagePayload(item) {
+        var reasonInput = item.querySelector('[data-reason]');
+        var notifyInput = item.querySelector('[data-notify]');
+        var reason = reasonInput !== null ? reasonInput.value.trim() : '';
+
+        return {
+            reason: reason === '' ? null : reason,
+            notify: notifyInput !== null && notifyInput.checked
+        };
+    }
+
     function reject(item) {
+        var payload = messagePayload(item);
+
         setBusy(item, true);
 
-        sendJson(urlFor('reject', item.getAttribute('data-id')), {}, function (ok, status, data) {
+        sendJson(urlFor('reject', item.getAttribute('data-id')), payload, function (ok, status, data) {
             if (ok) {
-                showToast(data.message || 'Zahtev je uklonjen.');
+                // Neuspelo slanje mejla ostaje duze na ekranu, da admin stigne da procita
+                showToast(data.message || 'Zahtev je uklonjen.', data.mail_sent === false ? 10000 : 4000);
                 removeItem(item, function () {
                     updatePendingCounts();
                 });
@@ -294,14 +311,13 @@
     }
 
     function cancel(item) {
-        var reasonInput = item.querySelector('[data-reason]');
-        var reason = reasonInput !== null ? reasonInput.value.trim() : '';
+        var payload = messagePayload(item);
 
         setBusy(item, true);
 
-        sendJson(urlFor('cancel', item.getAttribute('data-id')), { reason: reason === '' ? null : reason }, function (ok, status, data) {
+        sendJson(urlFor('cancel', item.getAttribute('data-id')), payload, function (ok, status, data) {
             if (ok) {
-                showToast(data.message || 'Termin je otkazan.');
+                showToast(data.message || 'Termin je otkazan.', data.mail_sent === false ? 10000 : 4000);
                 removeItem(item, function () {
                     refreshAgenda();
                 });

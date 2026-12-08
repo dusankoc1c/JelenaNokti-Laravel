@@ -61,6 +61,8 @@ return [
     'reservation_not_active' => 'Ova rezervacija je već otkazana ili odbijena.',
     'reservation_approved' => 'Rezervacija je potvrđena.',
     'reservation_rejected' => 'Zahtev je uklonjen.',
+    'client_mail_sent' => 'Klijent je dobio mejl.',
+    'client_mail_failed' => 'Mejl klijentu nije poslat, javi se klijentu sama.',
     'reservation_not_pending' => 'Ovaj zahtev je već obrađen.',
     'reservation_name_required' => 'Ime je obavezno.',
     'reservation_email_invalid' => 'Email nije ispravan.',

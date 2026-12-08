@@ -55,35 +55,84 @@ class ReservationController extends Controller
         ]);
     }
 
-    // Uklanjanje zahteva na cekanju (termin se oslobadja, klijentu se nista ne salje)
-    public function reject(Reservation $reservation)
+    // Odbijanje zahteva na cekanju: termin se oslobadja, a klijent dobija mejl
+    // (osim ako admin iskljuci "Posalji klijentu mejl" ili je termin vec prosao)
+    public function reject(Request $request, Reservation $reservation)
     {
-        $this->reservationService->reject($reservation);
+        $data = $request->validate($this->messageRules());
+
+        $rejected = $this->reservationService->reject($reservation, $this->cleanReason($data));
+
+        $mailSent = null;
+
+        if ($request->boolean('notify', true)) {
+            $mailSent = $this->reservationNotifier->notifyClientAboutRejection($rejected);
+        }
 
         return response()->json([
             'status' => 'ok',
-            'message' => __('messages.reservation_rejected'),
+            'message' => $this->resultMessage('messages.reservation_rejected', $mailSent),
+            'mail_sent' => $mailSent,
         ]);
     }
 
     // Otkazivanje rezervacije (potvrdjene, a po potrebi i one na cekanju)
     public function cancel(Request $request, Reservation $reservation)
     {
-        $data = $request->validate([
-            'reason' => ['nullable', 'string', 'max:500'],
-        ]);
+        $data = $request->validate($this->messageRules());
 
-        $reason = null;
+        $cancelled = $this->reservationService->cancel($reservation, 'admin', $this->cleanReason($data));
 
-        if (isset($data['reason'])) {
-            $reason = $data['reason'];
+        $mailSent = null;
+
+        if ($request->boolean('notify', true)) {
+            $mailSent = $this->reservationNotifier->notifyClientAboutCancellation($cancelled);
         }
-
-        $this->reservationService->cancel($reservation, 'admin', $reason);
 
         return response()->json([
             'status' => 'ok',
-            'message' => __('messages.reservation_cancelled'),
+            'message' => $this->resultMessage('messages.reservation_cancelled', $mailSent),
+            'mail_sent' => $mailSent,
         ]);
+    }
+
+    // Poruka adminu posle akcije: da li je klijent dobio mejl
+    private function resultMessage(string $key, ?bool $mailSent): string
+    {
+        $message = __($key);
+
+        if ($mailSent === true) {
+            return $message . ' ' . __('messages.client_mail_sent');
+        }
+
+        if ($mailSent === false) {
+            return $message . ' ' . __('messages.client_mail_failed');
+        }
+
+        return $message;
+    }
+
+    // Poruka klijentu (razlog) i izbor da li se salje mejl
+    private function messageRules(): array
+    {
+        return [
+            'reason' => ['nullable', 'string', 'max:500'],
+            'notify' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    private function cleanReason(array $data): ?string
+    {
+        if (!isset($data['reason'])) {
+            return null;
+        }
+
+        $reason = trim($data['reason']);
+
+        if ($reason === '') {
+            return null;
+        }
+
+        return $reason;
     }
 }

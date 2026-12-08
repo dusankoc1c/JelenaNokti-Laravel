@@ -308,6 +308,7 @@ class CalendarService
                     'status' => $reservation->status,
                     'status_label' => $statusLabel,
                     'source_label' => $sourceLabel,
+                    'can_notify' => app(ReservationNotifier::class)->canNotifyAboutChange($reservation),
                 ],
             ];
         }
