@@ -2577,6 +2577,14 @@ img {
     }
 }
 
+/* Na veoma niskom ekranu kartica bi bila visa od prozora, pa dugme ne bi bilo dostupno */
+@media (min-width: 900px) and (max-height: 620px) {
+    .cart-summary {
+        position: relative;
+        top: auto;
+    }
+}
+
 @media (max-width: 560px) {
     .cart-item {
         grid-template-columns: 72px 1fr;
@@ -3080,7 +3088,9 @@ img {
 
 .cart-page {
     position: relative;
+    /* clip (a ne hidden) sece ukrasne oblike, a ne kvari "sticky" karticu Pregled */
     overflow: hidden;
+    overflow: clip;
     padding-block: clamp(36px, 7vw, 88px) clamp(80px, 11vw, 130px);
 }
 
