@@ -17,11 +17,13 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 Route::get('/politika-privatnosti', PrivacyController::class)->name('privacy');
 
-// client - korpa
-Route::get('/korpa', [CartController::class, 'index'])->name('cart.index');
-Route::get('/korpa/stanje', [CartController::class, 'state'])->name('cart.state');
-Route::post('/korpa', [CartController::class, 'store'])->name('cart.store');
-Route::delete('/korpa/{serviceId}', [CartController::class, 'destroy'])->name('cart.destroy')->where('serviceId', '[0-9]+');
+// client - korpa (ogranicen broj zahteva po IP adresi, da niko ne zatrpa server)
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('/korpa', [CartController::class, 'index'])->name('cart.index');
+    Route::get('/korpa/stanje', [CartController::class, 'state'])->name('cart.state');
+    Route::post('/korpa', [CartController::class, 'store'])->name('cart.store');
+    Route::delete('/korpa/{serviceId}', [CartController::class, 'destroy'])->name('cart.destroy')->where('serviceId', '[0-9]+');
+});
 
 // admin - prijava (samo za neprijavljene; prijavljen admin se vraca na kontrolnu tablu)
 Route::middleware('guest')->group(function () {

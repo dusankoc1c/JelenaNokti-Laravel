@@ -60,7 +60,8 @@ class StoreBookingRequest extends FormRequest
         return [
             'date' => ['required', 'date_format:Y-m-d'],
             'start_time' => ['required', 'date_format:H:i'],
-            'name' => ['required', 'string', 'min:2', 'max:100', 'not_regex:/(https?:|www\.|@)/i'],
+            // Bez linkova i bez nevidljivih kontrolnih znakova (npr. novi red u imenu)
+            'name' => ['required', 'string', 'min:2', 'max:100', 'not_regex:/(https?:|www\.|@|[\x00-\x1F\x7F])/i'],
             'contact_method' => ['required', Rule::in(Reservation::CONTACT_METHODS)],
             'contact_value' => $contactRules,
             'email' => ['required', 'email', 'max:150'],

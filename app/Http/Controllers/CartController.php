@@ -34,7 +34,7 @@ class CartController extends Controller
     {
         $data = $request->validate([
             'service_id' => ['required', 'integer'],
-            'options' => ['nullable', 'array'],
+            'options' => ['nullable', 'array', 'max:20'],
             'options.*' => ['integer'],
         ]);
 

@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // - prijavljen admin koji otvori stranicu za prijavu ide na kontrolnu tablu
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
+
+        // Bezbednosna zaglavlja na svim stranicama sajta i admin panela
+        $middleware->appendToGroup('web', \App\Http\Middleware\SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

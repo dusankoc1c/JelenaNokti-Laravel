@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Reservation;
 use App\Services\ReservationSummaryService;
+use App\Support\PublicUrl;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -33,7 +34,7 @@ class NewReservationRequestMail extends Mailable
             text: 'emails.new-request-text',
             with: [
                 // Link samo otvara rezervaciju u kalendaru, nista ne potvrdjuje sam
-                'calendarUrl' => route('admin.calendar', ['reservation' => $this->reservation->id]),
+                'calendarUrl' => PublicUrl::route('admin.calendar', ['reservation' => $this->reservation->id]),
                 'salon' => config('salon_contact'),
             ],
         );

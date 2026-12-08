@@ -169,7 +169,9 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Kad sajt radi na https adresi (APP_URL), kolacici sesije i "Zapamti me"
+    // se salju samo preko HTTPS-a. Moze se i rucno podesiti sa SESSION_SECURE_COOKIE.
+    'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL', ''), 'https://')),
 
     /*
     |--------------------------------------------------------------------------
