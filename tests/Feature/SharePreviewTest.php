@@ -31,7 +31,7 @@ class SharePreviewTest extends TestCase
 
     public function test_ikonica_je_na_svim_delovima_sajta(): void
     {
-        foreach (['/', '/admin/login'] as $url) {
+        foreach (['/', '/admin/login', '/ova-stranica-ne-postoji'] as $url) {
             $this->get($url)
                 ->assertSee('<link rel="icon" href="' . asset('favicon.ico') . '"', false)
                 ->assertSee('<link rel="apple-touch-icon" href="' . asset('apple-touch-icon.png') . '">', false);
