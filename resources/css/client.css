@@ -20,7 +20,6 @@
     --slant: clamp(24px, 5vw, 64px);
     --header-height: 64px;
     --page-padding: clamp(18px, 5vw, 56px);
-    --scroll: 0;
 }
 
 @media (min-width: 760px) {
@@ -105,19 +104,6 @@ img {
 
 .skip-link:focus {
     transform: none;
-}
-
-.scroll-progress {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 70;
-    height: 3px;
-    background: linear-gradient(90deg, var(--green-deep), var(--green), var(--sage));
-    transform-origin: left center;
-    transform: scaleX(var(--scroll, 0));
-    pointer-events: none;
 }
 
 .placeholder {
@@ -308,22 +294,6 @@ img {
 @keyframes drift {
     0%, 100% { translate: 0 0; }
     50% { translate: 0 -16px; }
-}
-
-@keyframes pulse-dot {
-    0% { box-shadow: 0 0 0 0 rgba(87, 128, 87, 0.55); }
-    80%, 100% { box-shadow: 0 0 0 10px rgba(87, 128, 87, 0); }
-}
-
-@keyframes scroll-line {
-    0% { transform: scaleY(0); transform-origin: top; }
-    45% { transform: scaleY(1); transform-origin: top; }
-    55% { transform: scaleY(1); transform-origin: bottom; }
-    100% { transform: scaleY(0); transform-origin: bottom; }
-}
-
-@keyframes marquee {
-    to { transform: translate3d(-50%, 0, 0); }
 }
 
 @keyframes spin {
@@ -683,34 +653,6 @@ img {
     animation: image-settle 2600ms var(--ease-out) both;
 }
 
-.hero__chip {
-    position: absolute;
-    top: 18px;
-    left: var(--page-padding);
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 20px 9px 16px;
-    background-color: rgba(245, 248, 241, 0.86);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    color: var(--green-deep);
-    font-size: 0.875rem;
-    font-weight: 500;
-    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-    animation: rise 900ms var(--ease-out) 1100ms both;
-}
-
-.hero__chip::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--green);
-    animation: pulse-dot 2.2s ease-out infinite;
-}
-
 .hero__content {
     position: relative;
     z-index: 2;
@@ -745,7 +687,7 @@ img {
     clip-path: polygon(0 var(--slant), 100% 0, 100% 3px, 0 calc(var(--slant) + 3px));
 }
 
-.hero__panel > :not(.hero__shape):not(.hero__scroll) {
+.hero__panel > :not(.hero__shape) {
     position: relative;
 }
 
@@ -830,10 +772,6 @@ img {
     flex-wrap: wrap;
     gap: 12px;
     animation: rise 900ms var(--ease-out) 1100ms both;
-}
-
-.hero__scroll {
-    display: none;
 }
 
 .hero :focus-visible {
@@ -1062,53 +1000,12 @@ img {
     }
 }
 
-.ribbon {
-    position: relative;
-    z-index: 3;
-    width: 100%;
-    margin-block: calc(clamp(18px, 4vw, 34px) * -1);
-    padding-block: clamp(10px, 2vw, 16px);
-    overflow: hidden;
-    background-color: var(--green-deep);
-    color: var(--sage-soft);
-    box-shadow: 0 20px 40px -24px rgba(10, 26, 14, 0.65);
-    transform: skewY(-1.6deg);
-}
-
-.ribbon__track {
-    display: flex;
-    width: max-content;
-    animation: marquee 38s linear infinite;
-}
-
-.ribbon__group {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-}
-
-.ribbon__group span {
-    padding-inline: clamp(16px, 3vw, 34px);
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: clamp(1.2rem, 3.4vw, 1.9rem);
-    white-space: nowrap;
-}
-
-.ribbon__group i {
-    flex-shrink: 0;
-    width: 9px;
-    height: 9px;
-    background-color: var(--sage);
-    transform: rotate(45deg);
-}
-
 .insta-wraper {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: clamp(28px, 5vw, 48px);
-    padding: clamp(72px, 10vw, 130px) var(--page-padding) clamp(56px, 9vw, 120px);
+    padding: clamp(32px, 5vw, 64px) var(--page-padding) clamp(56px, 9vw, 120px);
     background: linear-gradient(180deg, var(--paper) 0%, var(--paper) 35%, var(--services-top) 100%);
     overflow-x: clip;
 }
@@ -1362,7 +1259,6 @@ img {
 
 .services {
     position: relative;
-    counter-reset: service;
     background-color: var(--services-top);
     background-image:
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='112' viewBox='0 0 120 112'%3E%3Cdefs%3E%3Cpath id='a' d='M-120 0C-95.3 16.0 -84.7 16.0 -60 0C-35.3 -16.0 -24.7 -16.0 0 0C24.7 16.0 35.3 16.0 60 0C84.7 -16.0 95.3 -16.0 120 0C144.7 16.0 155.3 16.0 180 0C204.7 -16.0 215.3 -16.0 240 0'/%3E%3Cpath id='b' d='M-120 0C-95.3 -16.0 -84.7 -16.0 -60 0C-35.3 16.0 -24.7 16.0 0 0C24.7 -16.0 35.3 -16.0 60 0C84.7 16.0 95.3 16.0 120 0C144.7 -16.0 155.3 -16.0 180 0C204.7 16.0 215.3 16.0 240 0'/%3E%3CclipPath id='c'%3E%3Crect x='-138' y='-30' width='36' height='60'/%3E%3Crect x='-18' y='-30' width='36' height='60'/%3E%3Crect x='102' y='-30' width='36' height='60'/%3E%3Crect x='222' y='-30' width='36' height='60'/%3E%3C/clipPath%3E%3Cg id='s'%3E%3Cuse href='%23a' stroke='%232f4a33' stroke-width='12.2'/%3E%3Cuse href='%23a' stroke='%23fff' stroke-width='9'/%3E%3C/g%3E%3Cg id='t'%3E%3Cuse href='%23b' stroke='%232f4a33' stroke-width='12.2'/%3E%3Cuse href='%23b' stroke='%23fff' stroke-width='9'/%3E%3C/g%3E%3Cg id='r'%3E%3Cuse href='%23s'/%3E%3Cuse href='%23t'/%3E%3Cuse href='%23s' clip-path='url(%23c)'/%3E%3C/g%3E%3C/defs%3E%3Cg opacity='0.26' fill='none' stroke-linejoin='round'%3E%3Cuse href='%23r' y='28'/%3E%3Cuse href='%23r' x='30' y='84'/%3E%3C/g%3E%3C/svg%3E"),
@@ -1477,34 +1373,7 @@ img {
 
 .service-row {
     position: relative;
-    counter-increment: service;
     margin-bottom: clamp(56px, 9vw, 110px);
-}
-
-.service-row::before {
-    content: counter(service, decimal-leading-zero);
-    position: absolute;
-    top: -0.42em;
-    z-index: 0;
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-size: clamp(5.5rem, 22vw, 12rem);
-    line-height: 1;
-    color: transparent;
-    -webkit-text-stroke: 2px rgba(47, 74, 51, 0.2);
-    pointer-events: none;
-    user-select: none;
-}
-
-.js .service-row::before {
-    opacity: 0;
-    transform: translate3d(0, 50px, 0);
-    transition: opacity 1400ms var(--ease-out) 300ms, transform 1600ms var(--ease-out) 300ms;
-}
-
-.js .service-row.is-visible::before {
-    opacity: 1;
-    transform: none;
 }
 
 .service-row--image-left {
@@ -1517,14 +1386,6 @@ img {
     --shape: polygon(0 0, calc(100% - var(--slant)) 0, 100% 100%, var(--slant) 100%);
     --shape-offset: -14px;
     --reveal-from: 80px;
-}
-
-.service-row--image-left::before {
-    right: 0;
-}
-
-.service-row--image-right::before {
-    left: 0;
 }
 
 .service-row__media {
@@ -1739,19 +1600,6 @@ img {
     clip-path: polygon(0 calc(var(--slant) * 0.5), 100% 0, 100% 100%, 0 100%);
 }
 
-.site-footer__mark {
-    position: absolute;
-    right: 3%;
-    bottom: -0.28em;
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: clamp(7rem, 26vw, 19rem);
-    line-height: 1;
-    color: rgba(255, 255, 255, 0.045);
-    pointer-events: none;
-    user-select: none;
-}
-
 .site-footer__top {
     position: relative;
     display: grid;
@@ -1862,11 +1710,6 @@ img {
         grid-template-rows: 1fr;
     }
 
-    .hero__chip {
-        top: auto;
-        bottom: 36px;
-    }
-
     .hero__content {
         margin-top: 0;
         margin-left: calc(var(--slant) * -1);
@@ -1883,29 +1726,6 @@ img {
 
     .hero__panel::after {
         clip-path: polygon(var(--slant) 0, calc(var(--slant) + 3px) 0, 3px 100%, 0 100%);
-    }
-
-    .hero__scroll {
-        position: absolute;
-        left: calc(var(--slant) + clamp(24px, 4vw, 64px));
-        bottom: 30px;
-        display: inline-flex;
-        align-items: center;
-        gap: 14px;
-        color: var(--sage-soft);
-        font-size: 0.8125rem;
-        letter-spacing: 0.22em;
-        text-transform: uppercase;
-        text-decoration: none;
-        animation: fade-in 1200ms ease 1800ms both;
-    }
-
-    .hero__scroll::before {
-        content: '';
-        width: 2px;
-        height: 44px;
-        background: linear-gradient(180deg, var(--white), transparent);
-        animation: scroll-line 2.4s var(--ease-in-out) infinite;
     }
 
     .service-row {
@@ -1987,8 +1807,7 @@ img {
     .js [data-reveal],
     .js [data-reveal-item],
     .js .insta-slika[data-reveal-item],
-    .js .service-row__card > :not(.option-panel),
-    .js .service-row::before {
+    .js .service-row__card > :not(.option-panel) {
         opacity: 1;
         transform: none;
         translate: 0 0;
@@ -2003,10 +1822,6 @@ img {
     .hero__parallax,
     .service-row__frame img {
         translate: 0 0;
-    }
-
-    .ribbon__track {
-        animation: none;
     }
 
     .js .works__title::after,

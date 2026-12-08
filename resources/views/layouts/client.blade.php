@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Jelena Beauty')</title>
+    <title>@yield('title', 'Nails By Jeca')</title>
+    <meta name="description" content="@yield('description', 'Manikir, pedikir i dizajn noktiju. Pogledajte radove i usluge i zakažite termin online.')">
     <meta name="theme-color" content="#578057">
 
     <script>document.documentElement.classList.add('js');</script>
@@ -17,7 +18,6 @@
 </head>
 <body>
 <a href="#sadrzaj" class="skip-link">Preskoči na sadržaj</a>
-<div class="scroll-progress" aria-hidden="true"></div>
 
 @yield('content')
 

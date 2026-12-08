@@ -1,6 +1,6 @@
 @extends('layouts.client')
 
-@section('title', 'Zahtev je primljen - Jelena Beauty')
+@section('title', 'Zahtev je primljen - Nails By Jeca')
 
 @section('content')
 

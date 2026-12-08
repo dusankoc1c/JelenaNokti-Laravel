@@ -270,18 +270,6 @@
 
         function update() {
             var scrollTop = window.pageYOffset || rootElement.scrollTop;
-            var maxScroll = rootElement.scrollHeight - window.innerHeight;
-            var ratio = 0;
-
-            if (maxScroll > 0) {
-                ratio = scrollTop / maxScroll;
-            }
-
-            if (ratio > 1) {
-                ratio = 1;
-            }
-
-            rootElement.style.setProperty('--scroll', ratio.toFixed(4));
 
             if (header !== null) {
                 if (scrollTop > 8) {

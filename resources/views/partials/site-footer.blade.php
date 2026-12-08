@@ -1,6 +1,4 @@
 <footer class="site-footer">
-    <span class="site-footer__mark" aria-hidden="true">Jeca</span>
-
     <div class="container site-footer__top">
         <div>
             <a href="{{ route('landing') }}" class="site-footer__logo" aria-label="Nails By Jeca, početna stranica">

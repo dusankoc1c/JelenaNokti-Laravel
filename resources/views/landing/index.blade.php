@@ -1,6 +1,6 @@
 @extends('layouts.client')
 
-@section('title', 'Jelena Beauty - manikir i pedikir')
+@section('title', 'Nails By Jeca - manikir, pedikir i dizajn noktiju')
 
 @section('content')
 
@@ -16,8 +16,6 @@
                         <div class="hero__image placeholder"></div>
                     @endif
                 </div>
-
-                <span class="hero__chip">Online zakazivanje</span>
             </div>
 
             <div class="hero__content">
@@ -45,8 +43,6 @@
                         <a href="#usluge" class="btn btn--light">Pogledaj Usluge</a>
                         <a href="#radovi" class="btn btn--outline-light">Pogledaj Radove</a>
                     </div>
-
-                    <a href="#radovi" class="hero__scroll" aria-label="Skroluj do radova">Skroluj</a>
                 </div>
             </div>
         </section>
@@ -69,7 +65,7 @@
                     <li class="works__item" data-reveal-item style="--reveal-delay: {{ $delay }}ms">
                         <div class="works__frame">
                             @if (isset($workImageUrls[$index]))
-                                <img src="{{ $workImageUrls[$index] }}" alt="Rad salona Jelena Beauty"
+                                <img src="{{ $workImageUrls[$index] }}" alt="Rad salona Nails By Jeca"
                                      loading="lazy" decoding="async">
                             @else
                                 <div class="placeholder"></div>
@@ -102,24 +98,6 @@
                 </div>
             </div>
         </section>
-
-        @php
-            $ribbonWords = ['Manikir', 'Pedikir', 'Nega', 'Dizajn', 'Nails By Jeca'];
-        @endphp
-
-        <div class="ribbon" aria-hidden="true">
-            <div class="ribbon__track">
-                @for ($copy = 0; $copy < 2; $copy++)
-                    <div class="ribbon__group">
-                        @for ($repeat = 0; $repeat < 2; $repeat++)
-                            @foreach ($ribbonWords as $ribbonWord)
-                                <span>{{ $ribbonWord }}</span><i></i>
-                            @endforeach
-                        @endfor
-                    </div>
-                @endfor
-            </div>
-        </div>
 
         @php
             $instagramUrl = 'https://www.instagram.com/nailssbyjeca/';
