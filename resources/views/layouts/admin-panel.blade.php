@@ -9,6 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Jeca admin">
     <title>@yield('title', 'Admin panel')</title>
+    @include('partials.favicons')
     @vite('resources/css/admin-dashboard.css')
 </head>
 <body>

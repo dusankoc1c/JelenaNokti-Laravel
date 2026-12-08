@@ -6,6 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#2e2a28">
     <title>@yield('title', 'Admin panel')</title>
+    @include('partials.favicons')
     @vite('resources/css/admin.css')
 </head>
 <body>
