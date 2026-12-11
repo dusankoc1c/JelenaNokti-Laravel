@@ -6,6 +6,7 @@ use App\Models\ReservationSlot;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -34,3 +35,81 @@ Artisan::command('reservations:prune', function () {
 })->purpose('Brise rezervacije ciji je termin bio pre vise od 12 meseci');
 
 Schedule::command('reservations:prune')->dailyAt('03:15');
+
+// Provera podesavanja mejla: "php artisan mejl:proba" ili "php artisan mejl:proba neko@primer.rs".
+// Lozinka se nikad ne ispisuje.
+Artisan::command('mejl:proba {adresa? : Kome se salje probni mejl (podrazumevano SALON_ADMIN_EMAIL)}', function () {
+    $mailer = (string) config('mail.default');
+    $to = trim((string) ($this->argument('adresa') ?: config('salon_contact.admin_email')));
+    $from = (string) config('mail.from.address');
+
+    if (in_array($mailer, ['log', 'array'], true)) {
+        $this->error('MAIL_MAILER je "' . $mailer . '", pa se mejlovi ne salju nego samo upisuju u log.');
+        $this->line('U .env postavi MAIL_MAILER=smtp, pa pokreni "php artisan config:clear".');
+
+        return 1;
+    }
+
+    if ($to === '' || filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
+        $this->error('Nema ispravne adrese za probu. Upisi je u komandu (php artisan mejl:proba neko@primer.rs) ili postavi SALON_ADMIN_EMAIL u .env.');
+
+        return 1;
+    }
+
+    if ($from === '' || $from === 'hello@example.com') {
+        $this->error('MAIL_FROM_ADDRESS nije podesen. Upisi adresu salona sa koje se salje.');
+
+        return 1;
+    }
+
+    if ($mailer === 'smtp') {
+        $smtp = config('mail.mailers.smtp');
+        $username = (string) ($smtp['username'] ?? '');
+
+        $this->line('Server:      ' . ($smtp['host'] ?? '') . ':' . ($smtp['port'] ?? ''));
+        $this->line('Nalog:       ' . ($username === '' ? '(nije upisan)' : $username));
+        $this->line('Salje se sa: ' . $from);
+        $this->line('Salje se na: ' . $to);
+        $this->newLine();
+
+        if ((string) ($smtp['password'] ?? '') === '') {
+            $this->error('MAIL_PASSWORD nije upisan.');
+
+            return 1;
+        }
+
+        if (($smtp['host'] ?? '') === 'smtp.gmail.com' && $username !== '' && strcasecmp($username, $from) !== 0) {
+            $this->warn('Gmail salje samo sa adrese naloga: MAIL_FROM_ADDRESS treba da bude ista kao MAIL_USERNAME.');
+        }
+    }
+
+    try {
+        Mail::raw(
+            "Ovo je probni mejl sa sajta " . config('salon_contact.name') . ".\n\n"
+            . "Ako ga vidis, mejlovi o rezervacijama ce stizati klijentima i salonu.",
+            function ($message) use ($to) {
+                $message->to($to)->subject('Proba: mejlovi sa sajta rade');
+            }
+        );
+    } catch (\Throwable $exception) {
+        $error = $exception->getMessage();
+
+        $this->error('Mejl NIJE poslat.');
+
+        if (str_contains($error, '535') || stripos($error, 'Username and Password not accepted') !== false) {
+            $this->line('Server nije prihvatio nalog ili lozinku. Proveri MAIL_USERNAME, a za MAIL_PASSWORD upisi');
+            $this->line('lozinku za aplikaciju (16 slova, bez razmaka), ne obicnu lozinku od mejla.');
+        } elseif (stripos($error, 'Connection could not be established') !== false || stripos($error, 'timed out') !== false) {
+            $this->line('Sajt ne moze da se poveze na mejl server. Proveri MAIL_HOST i MAIL_PORT.');
+            $this->line('Ako je ovo na hostingu, mozda je port zatvoren: probaj MAIL_PORT=465 ili pitaj podrsku hostinga.');
+        }
+
+        $this->line('Tacna greska: ' . $error);
+
+        return 1;
+    }
+
+    $this->info('Mejl je poslat na ' . $to . '. Proveri prijemno sanduce, a ako ga nema, i folder Spam.');
+
+    return 0;
+})->purpose('Salje probni mejl da se proveri podesavanje mejla');
