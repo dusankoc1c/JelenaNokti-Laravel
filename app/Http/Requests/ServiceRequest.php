@@ -29,7 +29,7 @@ class ServiceRequest extends FormRequest
             'price' => $priceRules,
             'duration_minutes' => ['required', 'integer', 'min:5', 'max:600'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'remove_image' => ['nullable', 'boolean'],
 
             'option_groups' => ['nullable', 'array'],
@@ -60,6 +60,7 @@ class ServiceRequest extends FormRequest
             'image.image' => __('messages.service_image_invalid'),
             'image.mimes' => __('messages.service_image_invalid'),
             'image.max' => __('messages.service_image_invalid'),
+            'image.uploaded' => __('messages.service_image_upload_failed'),
             'option_groups.*.name.required' => __('messages.service_group_name_required'),
             'option_groups.*.options.required' => __('messages.service_group_options_required'),
             'option_groups.*.options.min' => __('messages.service_group_options_required'),

@@ -130,7 +130,7 @@
                 <img id="image-preview" class="image-preview" src="{{ $currentImageUrl }}" alt=""
                      @if ($currentImageUrl == null) style="display: none" @endif>
                 <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp">
-                <div class="form-hint">JPG, PNG ili WEBP, najviše 2 MB.</div>
+                <div class="form-hint">JPG, PNG ili WEBP, najviše 10 MB. Sajt je sam smanjuje.</div>
                 @if ($currentImageUrl != null)
                     <div class="form-group--checkbox form-group--inline">
                         <input type="hidden" name="remove_image" value="0">

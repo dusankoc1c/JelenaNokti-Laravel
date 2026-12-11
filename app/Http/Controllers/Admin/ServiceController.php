@@ -7,13 +7,16 @@ use App\Http\Requests\ServiceRequest;
 use App\Models\Service;
 use App\Models\ServiceOption;
 use App\Services\CategoryTreeService;
+use App\Services\ImageOptimizer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ServiceController extends Controller
 {
-    public function __construct(private CategoryTreeService $categoryTreeService)
-    {}
+    public function __construct(
+        private CategoryTreeService $categoryTreeService,
+        private ImageOptimizer $imageOptimizer
+    ) {}
 
     public function index()
     {
@@ -41,25 +44,28 @@ class ServiceController extends Controller
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($request, $data) {
-            $imagePath = null;
+        // Slika se obradjuje pre upisa u bazu: ako ne prodje, nista se ne menja
+        $imagePath = null;
 
-            if ($request->hasFile('image')) {
-                $imagePath = $request->file('image')->store('services', 'public');
-            }
+        if ($request->hasFile('image')) {
+            $imagePath = $this->imageOptimizer->storeServiceImage($request->file('image'));
+        }
 
-            $service = Service::create([
-                'category_id' => $data['category_id'],
-                'name' => $data['name'],
-                'description' => $data['description'] ?? null,
-                'price' => $this->resolvePrice($request, $data),
-                'duration_minutes' => $data['duration_minutes'],
-                'image_path' => $imagePath,
-                'is_active' => $request->boolean('is_active'),
-                'sort_order' => $data['sort_order'] ?? 0,
-            ]);
+        $this->withImageCleanup($imagePath, function () use ($request, $data, $imagePath) {
+            DB::transaction(function () use ($request, $data, $imagePath) {
+                $service = Service::create([
+                    'category_id' => $data['category_id'],
+                    'name' => $data['name'],
+                    'description' => $data['description'] ?? null,
+                    'price' => $this->resolvePrice($request, $data),
+                    'duration_minutes' => $data['duration_minutes'],
+                    'image_path' => $imagePath,
+                    'is_active' => $request->boolean('is_active'),
+                    'sort_order' => $data['sort_order'] ?? 0,
+                ]);
 
-            $this->saveOptionGroups($service, $data['option_groups'] ?? []);
+                $this->saveOptionGroups($service, $data['option_groups'] ?? []);
+            });
         });
 
         return redirect()->route('admin.services.index')->with('success', __('messages.service_created'));
@@ -78,31 +84,39 @@ class ServiceController extends Controller
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($request, $data, $service) {
-            $imagePath = $service->image_path;
+        // Nova slika se obradjuje pre izmena, a stara se brise tek kad se sve uspesno sacuva
+        $oldImagePath = $service->image_path;
+        $newImagePath = null;
+        $imagePath = $oldImagePath;
 
-            if ($request->hasFile('image')) {
-                $this->deleteImage($service);
-                $imagePath = $request->file('image')->store('services', 'public');
-            } elseif ($request->boolean('remove_image')) {
-                $this->deleteImage($service);
-                $imagePath = null;
-            }
+        if ($request->hasFile('image')) {
+            $newImagePath = $this->imageOptimizer->storeServiceImage($request->file('image'));
+            $imagePath = $newImagePath;
+        } elseif ($request->boolean('remove_image')) {
+            $imagePath = null;
+        }
 
-            $service->update([
-                'category_id' => $data['category_id'],
-                'name' => $data['name'],
-                'description' => $data['description'] ?? null,
-                'price' => $this->resolvePrice($request, $data),
-                'duration_minutes' => $data['duration_minutes'],
-                'image_path' => $imagePath,
-                'is_active' => $request->boolean('is_active'),
-                'sort_order' => $data['sort_order'] ?? 0,
-            ]);
+        $this->withImageCleanup($newImagePath, function () use ($request, $data, $service, $imagePath) {
+            DB::transaction(function () use ($request, $data, $service, $imagePath) {
+                $service->update([
+                    'category_id' => $data['category_id'],
+                    'name' => $data['name'],
+                    'description' => $data['description'] ?? null,
+                    'price' => $this->resolvePrice($request, $data),
+                    'duration_minutes' => $data['duration_minutes'],
+                    'image_path' => $imagePath,
+                    'is_active' => $request->boolean('is_active'),
+                    'sort_order' => $data['sort_order'] ?? 0,
+                ]);
 
-            $this->deleteOptionGroups($service);
-            $this->saveOptionGroups($service, $data['option_groups'] ?? []);
+                $this->deleteOptionGroups($service);
+                $this->saveOptionGroups($service, $data['option_groups'] ?? []);
+            });
         });
+
+        if ($oldImagePath !== null && $oldImagePath !== $imagePath) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
 
         return redirect()->route('admin.services.index')->with('success', __('messages.service_updated'));
     }
@@ -175,6 +189,20 @@ class ServiceController extends Controller
 
         ServiceOption::whereIn('option_group_id', $groupIds)->delete();
         $service->optionGroups()->delete();
+    }
+
+    // Ako upis u bazu ne uspe, tek sacuvana slika se brise (da ne ostane fajl koji niko ne koristi)
+    private function withImageCleanup(?string $imagePath, callable $save): void
+    {
+        try {
+            $save();
+        } catch (\Throwable $exception) {
+            if ($imagePath !== null) {
+                Storage::disk('public')->delete($imagePath);
+            }
+
+            throw $exception;
+        }
     }
 
     private function deleteImage(Service $service): void

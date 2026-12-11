@@ -16,5 +16,10 @@ return [
     // Najvise ovoliko aktivnih zahteva sme da ima isti email ili telefon
     'max_active_per_contact' => 3,
 
+    // Slike usluga: duza strana se smanjuje na ovoliko piksela (manje slike ostaju iste),
+    // a slike vece od ovoliko megapiksela se odbijaju (premalo memorije na serveru)
+    'image_max_edge' => 1600,
+    'image_max_megapixels' => 50,
+
     // Turnstile kljucevi su u config/services.php (services.turnstile)
 ];

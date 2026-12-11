@@ -3,11 +3,15 @@
 use App\Models\Reservation;
 use App\Models\ReservationItem;
 use App\Models\ReservationSlot;
+use App\Models\Service;
+use App\Services\ImageOptimizer;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -35,6 +39,58 @@ Artisan::command('reservations:prune', function () {
 })->purpose('Brise rezervacije ciji je termin bio pre vise od 12 meseci');
 
 Schedule::command('reservations:prune')->dailyAt('03:15');
+
+// Slike usluga dodate pre automatskog smanjivanja: smanjuje ih i cuva kao WebP.
+// Bezbedno je pokrenuti vise puta (vec sredjene slike se preskacu).
+Artisan::command('slike:smanji', function (ImageOptimizer $optimizer) {
+    $disk = Storage::disk('public');
+    $done = 0;
+    $skipped = 0;
+    $failed = 0;
+
+    Service::whereNotNull('image_path')->orderBy('id')->each(function (Service $service) use ($optimizer, $disk, &$done, &$skipped, &$failed) {
+        $oldPath = $service->image_path;
+
+        if (!$disk->exists($oldPath)) {
+            $this->warn('Nema fajla za uslugu "' . $service->name . '": ' . $oldPath);
+            $failed++;
+
+            return;
+        }
+
+        $absolutePath = $disk->path($oldPath);
+
+        if ($optimizer->isOptimized($absolutePath)) {
+            $skipped++;
+
+            return;
+        }
+
+        $sizeBefore = $disk->size($oldPath);
+
+        try {
+            $newPath = $optimizer->storeFromPath($absolutePath, 'services');
+        } catch (\Throwable $exception) {
+            $message = $exception instanceof ValidationException
+                ? collect($exception->errors())->flatten()->first()
+                : $exception->getMessage();
+            $this->warn('Slika usluge "' . $service->name . '" nije smanjena: ' . $message);
+            $failed++;
+
+            return;
+        }
+
+        $service->update(['image_path' => $newPath]);
+        $disk->delete($oldPath);
+
+        $this->line(sprintf('%s: %d KB -> %d KB', $service->name, round($sizeBefore / 1024), round($disk->size($newPath) / 1024)));
+        $done++;
+    });
+
+    $this->info("Smanjeno: {$done}, vec sredjeno: {$skipped}, problem: {$failed}");
+
+    return $failed > 0 ? 1 : 0;
+})->purpose('Smanjuje slike usluga koje su dodate pre automatskog smanjivanja');
 
 // Provera podesavanja mejla: "php artisan mejl:proba" ili "php artisan mejl:proba neko@primer.rs".
 // Lozinka se nikad ne ispisuje.
