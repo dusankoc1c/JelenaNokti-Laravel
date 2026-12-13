@@ -789,6 +789,7 @@
 
                 sendJson(url, { price: price }, function (isSuccess, data) {
                     if (isSuccess) {
+                        warnIfMailFailed(data);
                         window.location.reload();
                         return;
                     }

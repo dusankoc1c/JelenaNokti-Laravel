@@ -265,7 +265,7 @@
 
         sendJson(urlFor('approve', item.getAttribute('data-id')), payload, function (ok, status, data) {
             if (ok) {
-                showToast(data.message || 'Rezervacija je potvrđena.');
+                showToast(data.message || 'Rezervacija je potvrđena.', data.mail_sent === false ? 10000 : 4000);
                 removeItem(item, function () {
                     updatePendingCounts();
                     refreshAgenda();

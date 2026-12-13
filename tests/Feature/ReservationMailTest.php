@@ -159,6 +159,36 @@ class ReservationMailTest extends TestCase
         });
     }
 
+    public function test_admin_vidi_da_je_klijent_dobio_mejl_o_potvrdi(): void
+    {
+        Mail::fake();
+        $reservation = $this->makePendingReservation();
+
+        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/approve')
+            ->assertOk()
+            ->assertJson([
+                'mail_sent' => true,
+                'message' => __('messages.reservation_approved') . ' ' . __('messages.client_mail_sent'),
+            ]);
+    }
+
+    public function test_admin_vidi_kad_mejl_o_potvrdi_nije_poslat(): void
+    {
+        \Illuminate\Support\Facades\Log::spy();
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('smtp je pao'));
+        $reservation = $this->makePendingReservation();
+
+        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/approve')
+            ->assertOk()
+            ->assertJson([
+                'mail_sent' => false,
+                'message' => __('messages.reservation_approved') . ' ' . __('messages.client_mail_failed'),
+            ]);
+
+        $this->assertSame('confirmed', $reservation->fresh()->status);
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('error')->once();
+    }
+
     public function test_odbijanje_bez_obavestenja_ne_salje_mejl(): void
     {
         Mail::fake();
@@ -184,7 +214,9 @@ class ReservationMailTest extends TestCase
         Mail::fake();
         $reservation = $this->makePendingReservation(1500, null);
 
-        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/approve')->assertOk();
+        $this->actingAsAdmin()->postJson('/admin/reservations/' . $reservation->id . '/approve')
+            ->assertOk()
+            ->assertJson(['mail_sent' => null, 'message' => __('messages.reservation_approved')]);
 
         $this->assertSame('confirmed', $reservation->fresh()->status);
         Mail::assertNothingSent();

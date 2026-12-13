@@ -32,14 +32,15 @@ class ReservationNotifier
         }
     }
 
-    // Klijentu: termin je potvrdjen
-    public function notifyClientAboutApproval(Reservation $reservation): void
+    // Klijentu: termin je potvrdjen. Vraca null ako klijent nema email,
+    // inace da li je mejl poslat (da admin zna da li treba sam da se javi klijentu).
+    public function notifyClientAboutApproval(Reservation $reservation): ?bool
     {
         if (!$this->hasEmail($reservation)) {
-            return;
+            return null;
         }
 
-        $this->sendToClient($reservation, fn () => new ReservationApprovedMail($reservation));
+        return $this->sendToClient($reservation, fn () => new ReservationApprovedMail($reservation));
     }
 
     // Klijentu: zahtev nije prihvacen. Vraca null ako mejl nije ni trebalo slati,

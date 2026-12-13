@@ -46,12 +46,14 @@ class ReservationController extends Controller
 
         $approved = $this->reservationService->approve($reservation, $price);
 
-        // Mejl klijentu (ako slanje ne uspe, odobravanje ostaje na snazi, a greska ide u log)
-        $this->reservationNotifier->notifyClientAboutApproval($approved);
+        // Mejl klijentu (ako slanje ne uspe, odobravanje ostaje na snazi, greska ide u log,
+        // a admin u poruci vidi da treba sam da se javi klijentu)
+        $mailSent = $this->reservationNotifier->notifyClientAboutApproval($approved);
 
         return response()->json([
             'status' => 'ok',
-            'message' => __('messages.reservation_approved'),
+            'message' => $this->resultMessage('messages.reservation_approved', $mailSent),
+            'mail_sent' => $mailSent,
         ]);
     }
 
