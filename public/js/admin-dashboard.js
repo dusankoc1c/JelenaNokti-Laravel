@@ -22,6 +22,9 @@
     var toastTimer = null;
     var hiddenAt = null;
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var agendaRoot = document.getElementById('agenda-days');
+    var agendaPageSize = agendaRoot !== null ? parseInt(agendaRoot.getAttribute('data-page-size'), 10) || 5 : 5;
+    var agendaShown = agendaPageSize;
 
     function urlFor(action, id) {
         return urls[action].replace('__ID__', encodeURIComponent(id));
@@ -202,6 +205,7 @@
                 agenda.replaceChildren.apply(agenda, Array.prototype.slice.call(freshAgenda.childNodes).map(function (node) {
                     return document.importNode(node, true);
                 }));
+                applyAgendaLimit();
             }
 
             for (i = 0; i < names.length; i++) {
@@ -222,6 +226,56 @@
         }).catch(function () {
             // Nije kriticno: stanje se vidi posle sledeceg ucitavanja
         });
+    }
+
+    // Potvrdjeni termini: vidi se prvih agendaShown, ostali su skriveni do "Pogledaj jos".
+    // Dan se vidi ako mu je bar jedan termin vidljiv (danasnji dan uvek).
+    function applyAgendaLimit() {
+        var agenda = document.getElementById('agenda-days');
+
+        if (agenda === null) {
+            return;
+        }
+
+        var items = agenda.querySelectorAll('[data-agenda-item]');
+        var dayBlocks = agenda.querySelectorAll('[data-agenda-day]');
+        var moreButton = agenda.querySelector('[data-action="agenda-more"]');
+        var left = agenda.querySelector('[data-agenda-left]');
+        var i;
+
+        for (i = 0; i < items.length; i++) {
+            items[i].hidden = i >= agendaShown;
+        }
+
+        for (i = 0; i < dayBlocks.length; i++) {
+            dayBlocks[i].hidden = !dayBlocks[i].classList.contains('is-today')
+                && dayBlocks[i].querySelector('[data-agenda-item]:not([hidden])') === null;
+        }
+
+        if (moreButton !== null) {
+            moreButton.hidden = agendaShown >= items.length;
+        }
+
+        if (left !== null) {
+            left.textContent = '(' + Math.max(0, items.length - agendaShown) + ')';
+        }
+    }
+
+    function showMoreAgenda() {
+        var agenda = document.getElementById('agenda-days');
+        var firstNew = agenda !== null ? agenda.querySelectorAll('[data-agenda-item]')[agendaShown] : null;
+
+        agendaShown += agendaPageSize;
+        applyAgendaLimit();
+
+        // Fokus na prvi novi termin, da se sa tastature nastavlja odatle
+        if (firstNew) {
+            var summary = firstNew.querySelector('summary');
+
+            if (summary !== null) {
+                summary.focus({ preventScroll: true });
+            }
+        }
     }
 
     // "2.500", "2 500" ili "2500" -> "2500". Decimalni zarez ili slova nisu dozvoljeni.
@@ -352,6 +406,11 @@
 
         if (action === 'reload') {
             window.location.reload();
+            return;
+        }
+
+        if (action === 'agenda-more') {
+            showMoreAgenda();
             return;
         }
 

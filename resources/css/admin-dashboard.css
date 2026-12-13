@@ -1862,6 +1862,20 @@ details[open] .appt__chevron {
     resize: vertical;
 }
 
+.agenda-load {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    background-color: #ffffff;
+    font-size: 15px;
+}
+
+.agenda-load__left {
+    margin-left: 4px;
+    color: #8a827c;
+    font-weight: 500;
+}
+
 .agenda-more {
     justify-self: start;
     padding: 8px 0;

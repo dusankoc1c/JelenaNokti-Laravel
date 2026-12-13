@@ -120,11 +120,11 @@ class AdminDashboardTest extends TestCase
             ->assertDontSee('data-action="approve"', false);
     }
 
-    public function test_potvrdjeni_termini_samo_za_narednih_sedam_dana(): void
+    public function test_potvrdjeni_termini_svi_naredni_hronoloski(): void
     {
         $this->makeReservation(['name' => 'Danasnja', 'status' => 'confirmed', 'date' => '2026-10-14', 'start_time' => '18:00']);
+        $this->makeReservation(['name' => 'Za Mesec Dana', 'status' => 'confirmed', 'date' => '2026-11-14']);
         $this->makeReservation(['name' => 'Sutrasnja', 'status' => 'confirmed', 'date' => '2026-10-15']);
-        $this->makeReservation(['name' => 'Za Sest Dana', 'status' => 'confirmed', 'date' => '2026-10-20']);
         $this->makeReservation(['name' => 'Za Sedam Dana', 'status' => 'confirmed', 'date' => '2026-10-21']);
         $this->makeReservation(['name' => 'Jucerasnja', 'status' => 'confirmed', 'date' => '2026-10-13']);
         $this->makeReservation(['name' => 'Otkazana', 'status' => 'cancelled', 'date' => '2026-10-15', 'start_time' => '16:00']);
@@ -132,12 +132,41 @@ class AdminDashboardTest extends TestCase
 
         $this->get('/admin/dashboard')
             ->assertOk()
-            ->assertSeeInOrder(['Danasnja', 'Sutrasnja', 'Za Sest Dana'])
-            ->assertDontSee('Za Sedam Dana')
+            ->assertSeeInOrder(['Danasnja', 'Sutrasnja', 'Za Sedam Dana', 'Za Mesec Dana'])
             ->assertDontSee('Jucerasnja')
             ->assertDontSee('Otkazana')
             ->assertDontSee('Odbijena')
+            ->assertDontSee('data-action="agenda-more"', false)
             ->assertSee('data-action="cancel-start"', false);
+    }
+
+    public function test_prikazuje_se_pet_termina_a_ostali_na_pogledaj_jos(): void
+    {
+        foreach (range(15, 21) as $day) {
+            $this->makeReservation(['name' => 'Klijent ' . $day, 'status' => 'confirmed', 'date' => '2026-10-' . $day]);
+        }
+
+        $html = $this->get('/admin/dashboard')->assertOk()->getContent();
+
+        // 7 termina: prvih 5 vidljivo, 2 skrivena, dugme kaze koliko je ostalo
+        $this->assertSame(7, substr_count($html, 'data-agenda-item'));
+        $this->assertSame(2, preg_match_all('/data-agenda-item data-id="\d+"\s*hidden/', $html));
+        $this->assertStringContainsString('data-action="agenda-more"', $html);
+        $this->assertStringContainsString('Pogledaj još <span class="agenda-load__left" data-agenda-left>(2)</span>', $html);
+        $this->assertSame(2, preg_match_all('/data-agenda-day\s*hidden/', $html), 'dani 20. i 21. su skriveni');
+    }
+
+    public function test_danasnji_zavrsen_termin_ne_zauzima_mesto_ali_se_broji(): void
+    {
+        // Sada je 10:00
+        $this->makeReservation(['name' => 'Jutros Gotova', 'status' => 'confirmed', 'date' => '2026-10-14', 'start_time' => '08:00']);
+        $this->makeReservation(['name' => 'Popodne', 'status' => 'confirmed', 'date' => '2026-10-14', 'start_time' => '15:00']);
+
+        $this->get('/admin/dashboard')
+            ->assertOk()
+            ->assertDontSee('Jutros Gotova')
+            ->assertSee('Popodne')
+            ->assertSee('<span class="dash-stat__value" data-count="today">2</span>', false);
     }
 
     public function test_brojevi_na_vrhu_i_oznaka_u_meniju(): void

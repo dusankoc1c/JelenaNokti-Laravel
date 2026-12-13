@@ -6,10 +6,11 @@ use App\Helpers\ContactHelper;
 use App\Models\Reservation;
 use Carbon\Carbon;
 
-// Podaci za admin pocetnu: zahtevi koji cekaju potvrdu i potvrdjeni termini za narednih 7 dana
+// Podaci za admin pocetnu: zahtevi koji cekaju potvrdu i svi naredni potvrdjeni termini
+// (na stranici se prikazuje po AGENDA_PAGE_SIZE, dugme "Pogledaj jos" otvara sledece)
 class AdminDashboardService
 {
-    public const AGENDA_DAYS = 7;
+    public const AGENDA_PAGE_SIZE = 5;
 
     private const WEEKDAY_NAMES = ['nedelja', 'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota'];
     private const MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'];
@@ -26,7 +27,7 @@ class AdminDashboardService
         $this->expiryService->releaseExpired();
 
         $today = Carbon::today();
-        $lastDay = $today->copy()->addDays(self::AGENDA_DAYS - 1);
+        $now = Carbon::now();
 
         // Najblizi termin prvi: on je najhitniji
         $pending = Reservation::where('status', Reservation::STATUS_PENDING)
@@ -36,40 +37,67 @@ class AdminDashboardService
             ->get();
 
         $confirmed = Reservation::where('status', Reservation::STATUS_CONFIRMED)
-            ->whereBetween('date', [$today->toDateString(), $lastDay->toDateString()])
+            ->where('date', '>=', $today->toDateString())
             ->with('items')
             ->orderBy('date')
             ->orderBy('start_time')
             ->get();
 
-        $days = [];
-
-        for ($i = 0; $i < self::AGENDA_DAYS; $i++) {
-            $date = $today->copy()->addDays($i);
-            $days[$date->toDateString()] = [
-                'date' => $date->toDateString(),
-                'label' => $this->agendaDayLabel($date),
-                'is_today' => $i === 0,
-                'reservations' => [],
-            ];
-        }
-
-        foreach ($confirmed as $reservation) {
-            $days[$reservation->date]['reservations'][] = $this->present($reservation);
-        }
-
         $todayKey = $today->toDateString();
         $tomorrowKey = $today->copy()->addDay()->toDateString();
+
+        // Danasnji dan je uvek prvi (i kad nema termina), ostali dani samo ako imaju termin
+        $days = [
+            $todayKey => [
+                'date' => $todayKey,
+                'label' => $this->agendaDayLabel($today),
+                'is_today' => true,
+                'reservations' => [],
+            ],
+        ];
+        $position = 0;
+
+        foreach ($confirmed as $reservation) {
+            $appointment = $this->present($reservation);
+
+            // Danasnji termin koji se vec zavrsio ne zauzima mesto u listi
+            if ($reservation->date === $todayKey && $appointment['end_time'] <= $now->format('H:i')) {
+                continue;
+            }
+
+            if (!isset($days[$reservation->date])) {
+                $date = Carbon::parse($reservation->date);
+                $days[$reservation->date] = [
+                    'date' => $reservation->date,
+                    'label' => $this->agendaDayLabel($date),
+                    'is_today' => false,
+                    'reservations' => [],
+                ];
+            }
+
+            $appointment['position'] = $position;
+            $days[$reservation->date]['reservations'][] = $appointment;
+            $position++;
+        }
+
+        // Dan je sakriven dok se ne otvori bar jedan njegov termin (danasnji je uvek vidljiv)
+        foreach ($days as $key => $day) {
+            $firstPosition = $day['reservations'][0]['position'] ?? 0;
+            $days[$key]['hidden'] = !$day['is_today'] && $firstPosition >= self::AGENDA_PAGE_SIZE;
+        }
 
         return [
             'todayLabel' => ucfirst(self::WEEKDAY_NAMES[$today->dayOfWeek]) . ', ' . $today->day . '. '
                 . self::MONTH_NAMES_FULL[$today->month - 1],
             'pending' => $pending->map(fn (Reservation $reservation) => $this->present($reservation))->all(),
             'days' => array_values($days),
+            'agendaTotal' => $position,
+            'agendaPageSize' => self::AGENDA_PAGE_SIZE,
             'counts' => [
                 'pending' => $pending->count(),
-                'today' => count($days[$todayKey]['reservations']),
-                'tomorrow' => count($days[$tomorrowKey]['reservations']),
+                // Brojevi gore racunaju sve danasnje termine, i one koji su se vec zavrsili
+                'today' => $confirmed->where('date', $todayKey)->count(),
+                'tomorrow' => $confirmed->where('date', $tomorrowKey)->count(),
             ],
         ];
     }

@@ -174,14 +174,15 @@
                 </ul>
             </section>
 
-            {{-- ===== Potvrdjeni termini, narednih 7 dana ===== --}}
+            {{-- ===== Svi naredni potvrdjeni termini, po 5 (dugme "Pogledaj jos" otvara sledece) ===== --}}
             <section class="dash-section" id="agenda" aria-labelledby="agenda-title">
                 <h2 class="dash-section__title" id="agenda-title">Potvrđeni termini</h2>
 
-                <div class="agenda" id="agenda-days">
+                <div class="agenda" id="agenda-days" data-page-size="{{ $agendaPageSize }}">
                     @foreach ($days as $day)
                         @if ($day['is_today'] || count($day['reservations']) > 0)
-                            <div class="agenda-day {{ $day['is_today'] ? 'is-today' : '' }}" @if ($day['is_today']) id="danas" @endif>
+                            <div class="agenda-day {{ $day['is_today'] ? 'is-today' : '' }}" data-agenda-day
+                                 @if ($day['is_today']) id="danas" @endif @if ($day['hidden']) hidden @endif>
                                 <h3 class="agenda-day__title">{{ $day['label'] }}</h3>
 
                                 @if (count($day['reservations']) === 0)
@@ -189,7 +190,8 @@
                                 @else
                                     <ul class="agenda-list">
                                         @foreach ($day['reservations'] as $appointment)
-                                            <li class="appt {{ $appointment['is_past'] ? 'is-past' : '' }}" data-item data-id="{{ $appointment['id'] }}">
+                                            <li class="appt {{ $appointment['is_past'] ? 'is-past' : '' }}" data-item data-agenda-item data-id="{{ $appointment['id'] }}"
+                                                @if ($appointment['position'] >= $agendaPageSize) hidden @endif>
                                                 <details>
                                                     <summary class="appt__summary">
                                                         <span class="appt__time">
@@ -289,6 +291,12 @@
                             </div>
                         @endif
                     @endforeach
+
+                    @if ($agendaTotal > $agendaPageSize)
+                        <button type="button" class="btn btn--ghost agenda-load" data-action="agenda-more">
+                            Pogledaj još <span class="agenda-load__left" data-agenda-left>({{ $agendaTotal - $agendaPageSize }})</span>
+                        </button>
+                    @endif
 
                     <a href="{{ route('admin.calendar') }}" class="agenda-more">Ceo kalendar →</a>
                 </div>
